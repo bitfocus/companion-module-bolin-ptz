@@ -422,8 +422,8 @@ export function UpdateVariableDefinitions(self: BolinModuleInstance): void {
 			{ name: 'Outdoor - Heater', variableId: 'exu_heater' },
 			{ name: 'Outdoor - Laser', variableId: 'exu_laser' },
 
-			{ name: 'EXU - Teleconverter', variableId: 'teleconverter' },
-			{ name: 'EXU - ND Filter', variableId: 'nd_filter' },
+			{ name: 'Outdoor - Teleconverter', variableId: 'teleconverter' },
+			{ name: 'Outdoor - ND Filter', variableId: 'nd_filter' },
 		)
 	}
 

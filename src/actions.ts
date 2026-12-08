@@ -2,6 +2,7 @@ import type { BolinModuleInstance } from './main.js'
 import { updateSpeedVariables } from './variables.js'
 import type {
 	CapabilityDataValue,
+	ExuNDFilter,
 	ZoomCommand,
 	FocusCommand,
 	PTMoveCommand,
@@ -34,6 +35,7 @@ import {
 	sortShutterSpeedChoices,
 	getAdjacentShutterSpeedValue,
 	convertIrisRangeToMap,
+	ndFilterChoices,
 } from './utils.js'
 
 /**
@@ -1019,55 +1021,6 @@ export function UpdateActions(self: BolinModuleInstance): void {
 						await self.camera.setLensInfo({
 							AFSensitivity: sensitivityValue,
 						} as any)
-					},
-				}
-			},
-		},
-
-		{
-			capabilities: [],
-			createActions: () => {
-				createToggleAction(
-					'teleconverter',
-					'Lens - Teleconverter',
-					() => self.camera?.getState().exuOSDInfo?.lens['tele-convert-mode'] ?? false,
-					async (value) => {
-						await self.camera!.setTeleconverter(value)
-					},
-					'Enable or disable teleconverter',
-				)
-
-				createToggleAction(
-					'dc12vOutput',
-					'System - DC 12V Output',
-					() => self.camera?.getState().exuOSDInfo?.system?.['dc-12v-out'] ?? false,
-					async (value) => {
-						await self.camera!.setDC12VOutput(value)
-					},
-					'Enable or disable DC 12V Output',
-				)
-
-				actions['ndFilter'] = {
-					name: 'Picture - ND Filter',
-					options: [
-						{
-							type: 'dropdown',
-							label: 'ND Filter',
-							id: 'mode',
-							choices: [
-								{ label: 'OFF', id: 'OFF' },
-								{ label: '1/4', id: '1/4' },
-								{ label: '1/16', id: '1/16' },
-								{ label: '1/64', id: '1/64' },
-							],
-							default: 'OFF',
-						},
-					],
-					callback: async (event) => {
-						if (!self.camera) return
-
-						const mode = event.options.mode as 'OFF' | '1/4' | '1/16' | '1/64'
-						await self.camera.setNDFilter(mode)
 					},
 				}
 			},
@@ -3003,6 +2956,46 @@ export function UpdateActions(self: BolinModuleInstance): void {
 			mapping.capabilities.some((cap) => hasCapability(cap))
 		) {
 			mapping.createActions()
+		}
+	}
+
+	// EXU outdoor unit actions — only shown when camera is confirmed EXU model
+	if (self.camera?.getIsEXUModel()) {
+		createToggleAction(
+			'teleconverter',
+			'Outdoor - Teleconverter',
+			() => self.camera?.getState().exuOSDInfo?.lens?.['tele-convert-mode'] ?? false,
+			async (value) => {
+				await self.camera?.setTeleconverter(value)
+			},
+			'Enable or disable teleconverter',
+		)
+
+		createToggleAction(
+			'dc12vOutput',
+			'Outdoor - DC 12V Output',
+			() => self.camera?.getState().exuOSDInfo?.system?.['dc-12v-out'] ?? false,
+			async (value) => {
+				await self.camera?.setDC12VOutput(value)
+			},
+			'Enable or disable DC 12V Output',
+		)
+
+		actions['ndFilter'] = {
+			name: 'Outdoor - ND Filter',
+			options: [
+				{
+					type: 'dropdown',
+					label: 'ND Filter',
+					id: 'mode',
+					choices: ndFilterChoices,
+					default: 'OFF',
+				},
+			],
+			callback: async (event) => {
+				if (!self.camera) return
+				await self.camera.setNDFilter(event.options.mode as ExuNDFilter)
+			},
 		}
 	}
 

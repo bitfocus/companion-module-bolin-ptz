@@ -1,3 +1,12 @@
+import type { ExuNDFilter } from './types.js'
+
+export const ndFilterChoices: { id: ExuNDFilter; label: string }[] = [
+	{ id: 'OFF', label: 'OFF' },
+	{ id: '1/4', label: '1/4' },
+	{ id: '1/16', label: '1/16' },
+	{ id: '1/64', label: '1/64' },
+]
+
 /**
  * Helper function to recursively search for a capability (enum or range) in an object
  * Checks all levels of nesting to find the capability

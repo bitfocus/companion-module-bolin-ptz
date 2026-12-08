@@ -1,6 +1,6 @@
 import { CompanionPresetDefinitions, type CompanionOptionValues } from '@companion-module/base'
 import type { BolinModuleInstance } from './main.js'
-import { sortIrisChoices, convertIrisRangeToMap, parseDbFromVolumeLabel } from './utils.js'
+import { sortIrisChoices, convertIrisRangeToMap, parseDbFromVolumeLabel, ndFilterChoices } from './utils.js'
 import { icons } from './icons.js'
 
 export function UpdatePresets(self: BolinModuleInstance): void {
@@ -3923,7 +3923,7 @@ export function UpdatePresets(self: BolinModuleInstance): void {
 				presets,
 				`presetTeleconverter${mode.label}`,
 				`Teleconverter ${mode.label}`,
-				'EXU Lens',
+				'Outdoor Features',
 				mode.text,
 				'teleconverter',
 				mode.id,
@@ -3942,7 +3942,7 @@ export function UpdatePresets(self: BolinModuleInstance): void {
 				presets,
 				`presetDC12VOutput${mode.label}`,
 				`DC12V Output ${mode.label}`,
-				'EXU System',
+				'Outdoor Features',
 				mode.text,
 				'dc12vOutput',
 				mode.id,
@@ -3952,20 +3952,15 @@ export function UpdatePresets(self: BolinModuleInstance): void {
 		}
 
 		// ND Filter presets
-		for (const mode of [
-			{ id: 'OFF', label: 'OFF', text: 'ND\nOFF' },
-			{ id: '1/4', label: '1/4', text: 'ND\n1/4' },
-			{ id: '1/16', label: '1/16', text: 'ND\n1/16' },
-			{ id: '1/64', label: '1/64', text: 'ND\n1/64' },
-		]) {
+		for (const mode of ndFilterChoices) {
 			presets[`presetNDFilter${mode.label.replaceAll('/', '_')}`] = {
 				type: 'button',
-				category: 'EXU Picture',
+				category: 'Outdoor Features',
 				name: `ND Filter ${mode.label}`,
 				style: {
 					bgcolor: Color.darkGray,
 					color: Color.white,
-					text: mode.text,
+					text: `ND\n${mode.label}`,
 					size: 14,
 					alignment: 'center:center',
 					show_topbar: false,

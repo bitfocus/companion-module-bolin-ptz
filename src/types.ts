@@ -784,6 +784,8 @@ export interface ExuInfo {
 	status: number
 }
 
+export type ExuNDFilter = 'OFF' | '1/4' | '1/16' | '1/64'
+
 /**
  * EXU OSD state (from /api/ptz/osd-info)
  */
@@ -792,9 +794,8 @@ export interface ExuOSDInfo {
 		'tele-convert-mode': boolean
 	}
 	picture: {
-		'nd-filter': 'OFF' | '1/4' | '1/16' | '1/64'
+		'nd-filter': ExuNDFilter
 	}
-
 	system: {
 		'dc-12v-out': boolean
 	}

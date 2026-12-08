@@ -52,6 +52,7 @@ import type {
 	AutoRestartRequest,
 	ExuInfo,
 	ExuOSDInfo,
+	ExuNDFilter,
 } from './types.js'
 import type { BolinModuleInstance } from './main.js'
 import { UpdateVariablesOnStateChange } from './variables.js'
@@ -591,7 +592,6 @@ export class BolinCamera {
 			}
 		})
 	}
-	// Teleconverter support will be added here
 	async setLensInfo(lensInfo: Partial<LensInfo>): Promise<void> {
 		await this.sendRequest('/apiv2/image', 'ReqSetLensInfo', {
 			LensInfo: lensInfo,
@@ -658,7 +658,7 @@ export class BolinCamera {
 	/**
 	 * Sets EXU ND filter using the /api endpoint.
 	 */
-	async setNDFilter(mode: 'OFF' | '1/4' | '1/16' | '1/64'): Promise<void> {
+	async setNDFilter(mode: ExuNDFilter): Promise<void> {
 		if (!this.apiSessionCookie) {
 			await this.loginApiSession()
 		}
@@ -1619,17 +1619,8 @@ export class BolinCamera {
 			if (!response.ok) return
 			const data = (await response.json()) as { model?: string; status?: number }
 			this.isEXUModel = data.model?.startsWith('EXU') ?? false
-			this.self.log('info', `EXU detected = ${this.isEXUModel}, model=${data.model}`)
 			if (this.isEXUModel) {
-				this.self.log('info', 'Calling updateModuleComponents()')
-				this.self.updateModuleComponents()
-			}
-
-			if (this.isEXUModel) {
-				this.self.log('debug', 'EXU outdoor unit detected, enabling EXU status polling')
-
-				//Refresh Companion UI now that EXU features are known
-				this.self.updateModuleComponents()
+				this.self.log('debug', `EXU outdoor unit detected (model=${data.model}), enabling EXU status polling`)
 			}
 		} catch {
 			// Not an EXU model or endpoint not available — silently ignore
