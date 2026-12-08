@@ -61,9 +61,11 @@ import {
 	buildIrisMapFromCapabilities,
 	buildShutterSpeedMapFromCapabilities,
 	deepEqual,
+	findCapability,
 	formatAudioVolumeDisplay,
 	getEffectiveAudioVolume,
 	getTallyModeCapabilityChoices,
+	parseRangeCapability,
 	type AudioVolumeControl,
 } from './utils.js'
 import {
@@ -135,6 +137,7 @@ export class BolinCamera {
 	private capabilitySet: Set<string> | null = null
 	private usesSpeedField = false // Some camera models use 'Speed' instead of 'ShutterSpeed'
 	private audioVolumeControl: AudioVolumeControl | null = null
+	private rollRange: { min: number; max: number } | null = null
 	/** TallyMode enum labels from ReqGetImageCapabilities content (fallback: generalCapabilities in state). */
 	private tallyModeChoicesFromImageCaps: Array<{ id: number; label: string }> | null = null
 	private isEXUModel: boolean = false
@@ -254,6 +257,7 @@ export class BolinCamera {
 		this.capabilitySet = null
 		this.previousState = null
 		this.audioVolumeControl = null
+		this.rollRange = null
 		this.tallyModeChoicesFromImageCaps = null
 		this.isEXUModel = false
 		this.apiSessionCookie = null
@@ -1205,6 +1209,10 @@ export class BolinCamera {
 		return this.irisRange
 	}
 
+	getRollRange(): { min: number; max: number } | null {
+		return this.rollRange
+	}
+
 	getAudioVolumeControl(): AudioVolumeControl | null {
 		return this.audioVolumeControl
 	}
@@ -1693,8 +1701,15 @@ export class BolinCamera {
 		if (systemCapabilities.status === 'fulfilled' && systemCapabilities.value) {
 			capabilities.systemCapabilities = systemCapabilities.value
 		}
+		this.rollRange = null
 		if (ptzfCapabilities.status === 'fulfilled' && ptzfCapabilities.value) {
 			capabilities.ptzfCapabilities = ptzfCapabilities.value
+			try {
+				const fullPtzfResp = await this.sendRequest('/apiv2/ptzctrl', 'ReqGetPTZFCapabilities')
+				this.rollRange = parseRangeCapability(findCapability(fullPtzfResp.Content, 'RollPosition'))
+			} catch (error) {
+				this.self.log('debug', `Failed to get PTZF capabilities content: ${this.getErrorMessage(error)}`)
+			}
 		}
 		if (imageResponse.status === 'fulfilled' && imageResponse.value) {
 			capabilities.imageCapabilities = imageResponse.value

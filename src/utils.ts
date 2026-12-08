@@ -187,14 +187,14 @@ function parseVolumeLevelEnumChoices(levelCap: { Type: string; Data?: unknown } 
 	return choices
 }
 
-function parseVolumeRangeCapability(volCap: { Type: string; Data?: unknown } | null): {
+export function parseRangeCapability(cap: { Type: string; Data?: unknown } | null): {
 	min: number
 	max: number
 } | null {
-	if (volCap?.Type !== 'range' || !volCap.Data || typeof volCap.Data !== 'object') {
+	if (cap?.Type !== 'range' || !cap.Data || typeof cap.Data !== 'object') {
 		return null
 	}
-	const rangeData = volCap.Data as { Min?: number; Max?: number }
+	const rangeData = cap.Data as { Min?: number; Max?: number }
 	if (typeof rangeData.Min !== 'number' || typeof rangeData.Max !== 'number') {
 		return null
 	}
@@ -236,7 +236,7 @@ export function buildAudioVolumeControlFromCapabilities(
 	const levelCap = findCapability(avCapabilitiesContent, 'VolumeLevel')
 	const volCap = findCapability(avCapabilitiesContent, 'Volume')
 	const parsedChoices = parseVolumeLevelEnumChoices(levelCap)
-	const vr = parseVolumeRangeCapability(volCap)
+	const vr = parseRangeCapability(volCap)
 
 	if (vr && isPercentStyleVolumeRange(vr.min, vr.max)) {
 		return { kind: 'range', min: vr.min, max: vr.max }

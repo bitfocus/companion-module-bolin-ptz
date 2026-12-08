@@ -607,7 +607,9 @@ export function UpdateActions(self: BolinModuleInstance): void {
 					'PTZ - Set Roll Position',
 					() => self.camera?.getState().rollInfo?.RollPosition ?? 0,
 					async (value) => {
-						value = Math.max(-15, Math.min(15, value))
+						// Older models don't report a roll range; ±15 was their fixed limit
+						const { min, max } = self.camera?.getRollRange() ?? { min: -15, max: 15 }
+						value = Math.max(min, Math.min(max, value))
 						await self.camera?.setRollPosition({ RollPosition: value })
 					},
 					0,
