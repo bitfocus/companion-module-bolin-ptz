@@ -165,12 +165,21 @@ export function UpdateVariableDefinitions(self: BolinModuleInstance): void {
 		},
 		{
 			capabilities: ['GammaInfo'],
-			variables: [
-				{ name: 'Gamma - Level', variableId: 'gamma_level' },
-				{ name: 'Gamma - Bright', variableId: 'gamma_bright' },
-				{ name: 'Gamma - WDR', variableId: 'wdr' },
-				{ name: 'Gamma - WDR Level', variableId: 'wdr_level' },
-			],
+			variables: () => {
+				const hasGammaField = (field: string): boolean =>
+					!capabilitiesLoaded || (self.camera?.hasCapability(`GammaInfo.${field}`) ?? false)
+				const gammaVariables: Array<{ name: string; variableId: string }> = []
+				if (!capabilitiesLoaded || self.camera?.getGammaLevelIsEnum()) {
+					gammaVariables.push({ name: 'Gamma - Level', variableId: 'gamma_level' })
+				}
+				if (self.camera?.getGammaModeChoices()) {
+					gammaVariables.push({ name: 'Gamma - Mode', variableId: 'gamma_mode' })
+				}
+				if (hasGammaField('Bright')) gammaVariables.push({ name: 'Gamma - Bright', variableId: 'gamma_bright' })
+				if (hasGammaField('WDR')) gammaVariables.push({ name: 'Gamma - WDR', variableId: 'wdr' })
+				if (hasGammaField('WDRLevel')) gammaVariables.push({ name: 'Gamma - WDR Level', variableId: 'wdr_level' })
+				return gammaVariables
+			},
 		},
 		{
 			capabilities: ['WhiteBalanceInfo', 'WhiteBalance'],
@@ -629,6 +638,11 @@ export function UpdateVariablesOnStateChange(
 	// Update gamma info variables if changed
 	updateFields(variables, previousState?.gammaInfo, currentState.gammaInfo, [
 		{ getValue: (g) => g?.Level, variableId: 'gamma_level' },
+		{
+			getValue: (g) =>
+				self.camera?.getGammaModeChoices()?.find((choice) => choice.id === g.Mode)?.label ?? g.Mode ?? '',
+			variableId: 'gamma_mode',
+		},
 		{ getValue: (g) => g.Bright, variableId: 'gamma_bright' },
 		{ getValue: (g) => (g.WDR ? 'On' : 'Off'), variableId: 'wdr' },
 		{ getValue: (g) => g.WDRLevel, variableId: 'wdr_level' },

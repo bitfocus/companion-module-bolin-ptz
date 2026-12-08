@@ -1,4 +1,5 @@
 import type { BolinModuleInstance } from './main.js'
+import { getExposureModeChoices } from './constants.js'
 import type { PictureInfo } from './types.js'
 import type { CompanionFeedbackBooleanEvent } from '@companion-module/base'
 import { CompanionFeedbackDefinitions } from '@companion-module/base'
@@ -116,12 +117,10 @@ export function UpdateFeedbacks(self: BolinModuleInstance): void {
 							type: 'dropdown',
 							label: 'Mode',
 							id: 'mode',
-							choices: [
-								{ label: 'Auto', id: 'Auto' },
-								{ label: 'Manual', id: 'Manual' },
-								{ label: 'ShutterPri', id: 'ShutterPri' },
-								{ label: 'IrisPri', id: 'IrisPri' },
-							],
+							choices: (self.camera?.getExposureModeChoices() ?? getExposureModeChoices(null)).map((mode) => ({
+								label: mode.label,
+								id: mode.label,
+							})),
 							default: 'Auto',
 						},
 					],
@@ -564,60 +563,92 @@ export function UpdateFeedbacks(self: BolinModuleInstance): void {
 		{
 			capabilities: ['GammaInfo'],
 			createFeedbacks: () => {
-				createToggleFeedback('wdr', 'Gamma - WDR', 'WDR is enabled', () => {
-					return self.camera?.getState().gammaInfo?.WDR ?? false
-				})
-				feedbacks['gammaLevel'] = {
-					name: 'Gamma - Level',
-					description: 'Gamma level matches selected value',
-					type: 'boolean',
-					defaultStyle: {
-						bgcolor: 0x009900,
-					},
-					options: [
-						{
-							type: 'dropdown',
-							label: 'Level',
-							id: 'level',
-							choices: [
-								{ label: 'Default', id: 0 },
-								{ label: '0.45', id: 1 },
-								{ label: '0.50', id: 2 },
-								{ label: '0.55', id: 3 },
-								{ label: '0.63', id: 4 },
-							],
-							default: 0,
-						},
-					],
-					callback: (feedback: CompanionFeedbackBooleanEvent) => {
-						const levelNumber = feedback.options.level as number
-						const currentLevel = self.camera?.getState().gammaInfo?.Level
-						// Convert current level string to number for comparison
-						const levelMap: Record<string, number> = {
-							Default: 0,
-							'0.45': 1,
-							'0.50': 2,
-							'0.55': 3,
-							'0.63': 4,
-						}
-						const currentLevelNumber = typeof currentLevel === 'string' ? (levelMap[currentLevel] ?? -1) : currentLevel
-						return currentLevelNumber === levelNumber
-					},
+				if (hasCapability('GammaInfo.WDR')) {
+					createToggleFeedback('wdr', 'Gamma - WDR', 'WDR is enabled', () => {
+						return self.camera?.getState().gammaInfo?.WDR ?? false
+					})
 				}
-				createValueFeedback(
-					'gammaBright',
-					'Gamma - Bright',
-					'Gamma brightness matches selected value',
-					50,
-					() => self.camera?.getState().gammaInfo?.Bright ?? 0,
-				)
-				createValueFeedback(
-					'wdrLevel',
-					'Gamma - WDR Level',
-					'WDR level matches selected value',
-					50,
-					() => self.camera?.getState().gammaInfo?.WDRLevel ?? 0,
-				)
+				if (!capabilitiesLoaded || self.camera?.getGammaLevelIsEnum()) {
+					feedbacks['gammaLevel'] = {
+						name: 'Gamma - Level',
+						description: 'Gamma level matches selected value',
+						type: 'boolean',
+						defaultStyle: {
+							bgcolor: 0x009900,
+						},
+						options: [
+							{
+								type: 'dropdown',
+								label: 'Level',
+								id: 'level',
+								choices: [
+									{ label: 'Default', id: 0 },
+									{ label: '0.45', id: 1 },
+									{ label: '0.50', id: 2 },
+									{ label: '0.55', id: 3 },
+									{ label: '0.63', id: 4 },
+								],
+								default: 0,
+							},
+						],
+						callback: (feedback: CompanionFeedbackBooleanEvent) => {
+							const levelNumber = feedback.options.level as number
+							const currentLevel = self.camera?.getState().gammaInfo?.Level
+							// Convert current level string to number for comparison
+							const levelMap: Record<string, number> = {
+								Default: 0,
+								'0.45': 1,
+								'0.50': 2,
+								'0.55': 3,
+								'0.63': 4,
+							}
+							const currentLevelNumber =
+								typeof currentLevel === 'string' ? (levelMap[currentLevel] ?? -1) : currentLevel
+							return currentLevelNumber === levelNumber
+						},
+					}
+				}
+				const gammaModeChoices = self.camera?.getGammaModeChoices()
+				if (gammaModeChoices) {
+					feedbacks['gammaMode'] = {
+						name: 'Gamma - Mode',
+						description: 'Gamma mode matches selected value',
+						type: 'boolean',
+						defaultStyle: {
+							bgcolor: 0x009900,
+						},
+						options: [
+							{
+								type: 'dropdown',
+								label: 'Mode',
+								id: 'mode',
+								choices: gammaModeChoices,
+								default: gammaModeChoices[0].id,
+							},
+						],
+						callback: (feedback: CompanionFeedbackBooleanEvent) => {
+							return self.camera?.getState().gammaInfo?.Mode === feedback.options.mode
+						},
+					}
+				}
+				if (hasCapability('GammaInfo.Bright')) {
+					createValueFeedback(
+						'gammaBright',
+						'Gamma - Bright',
+						'Gamma brightness matches selected value',
+						50,
+						() => self.camera?.getState().gammaInfo?.Bright ?? 0,
+					)
+				}
+				if (hasCapability('GammaInfo.WDRLevel')) {
+					createValueFeedback(
+						'wdrLevel',
+						'Gamma - WDR Level',
+						'WDR level matches selected value',
+						50,
+						() => self.camera?.getState().gammaInfo?.WDRLevel ?? 0,
+					)
+				}
 			},
 		},
 		{

@@ -169,11 +169,6 @@ export type FocusMode = 'Auto' | 'Manual'
 export type FocusArea = 'Default' | 'All' | 'Top' | 'Center' | 'Bottom'
 
 /**
- * Near limit enum
- */
-export type NearLimit = '1cm' | '30cm' | '1.0m'
-
-/**
  * AF sensitivity enum
  */
 export type AFSensitivity = 'Low' | 'Middle' | 'High'
@@ -184,7 +179,7 @@ export type AFSensitivity = 'Low' | 'Middle' | 'High'
 export interface LensInfo {
 	FocusMode: FocusMode
 	FocusArea: FocusArea
-	NearLimit: NearLimit
+	NearLimit: string
 	AFSensitivity: AFSensitivity
 	SmartFocus: boolean
 	DigitalZoom: boolean
@@ -265,6 +260,8 @@ export interface GammaInfo {
 	Bright: number
 	WDR: boolean
 	WDRLevel: number
+	/** Gamma curve on models that have it (e.g. RANGE, SD530); its choices come from the camera's capabilities */
+	Mode?: number
 }
 
 /**
@@ -360,7 +357,7 @@ export interface WhiteBalanceInfo {
 /**
  * Exposure mode enum
  */
-export type ExposureMode = 'Auto' | 'Manual' | 'ShutterPri' | 'IrisPri'
+export type ExposureMode = 'Auto' | 'Manual' | 'ShutterPri' | 'IrisPri' | 'GainPri'
 
 /**
  * Exposure information

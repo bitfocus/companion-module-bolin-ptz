@@ -31,6 +31,7 @@ import type {
 	GammaInfo,
 	WhiteBalanceInfo,
 	ExposureInfo,
+	ExposureMode,
 	PositionLimitations,
 	VideoOutputInfo,
 	GeneralCapabilities,
@@ -64,7 +65,9 @@ import {
 	findCapability,
 	formatAudioVolumeDisplay,
 	getEffectiveAudioVolume,
+	getNestedCapability,
 	getTallyModeCapabilityChoices,
+	parseEnumCapabilityChoices,
 	parseRangeCapability,
 	type AudioVolumeControl,
 } from './utils.js'
@@ -74,6 +77,7 @@ import {
 	DEFOG_MODE_MAP,
 	EFFECT_MAP,
 	EXPOSURE_MODE_MAP,
+	getExposureModeChoices,
 	FOCUS_AREA_MAP,
 	GAMMA_LEVEL_MAP,
 	NEAR_LIMIT_MAP,
@@ -138,6 +142,13 @@ export class BolinCamera {
 	private usesSpeedField = false // Some camera models use 'Speed' instead of 'ShutterSpeed'
 	private audioVolumeControl: AudioVolumeControl | null = null
 	private rollRange: { min: number; max: number } | null = null
+	/** Enum choices from ReqGetImageCapabilities for fields whose values differ between models */
+	private imageEnumChoices: {
+		gammaMode: Array<{ id: number; label: string }> | null
+		exposureMode: Array<{ id: number; label: string }> | null
+		nearLimit: Array<{ id: number; label: string }> | null
+	} = { gammaMode: null, exposureMode: null, nearLimit: null }
+	private gammaLevelIsEnum = false
 	/** TallyMode enum labels from ReqGetImageCapabilities content (fallback: generalCapabilities in state). */
 	private tallyModeChoicesFromImageCaps: Array<{ id: number; label: string }> | null = null
 	private isEXUModel: boolean = false
@@ -258,6 +269,8 @@ export class BolinCamera {
 		this.previousState = null
 		this.audioVolumeControl = null
 		this.rollRange = null
+		this.imageEnumChoices = { gammaMode: null, exposureMode: null, nearLimit: null }
+		this.gammaLevelIsEnum = false
 		this.tallyModeChoicesFromImageCaps = null
 		this.isEXUModel = false
 		this.apiSessionCookie = null
@@ -591,7 +604,9 @@ export class BolinCamera {
 				...rawLensInfo,
 				FocusMode: rawLensInfo.FocusMode === 0 ? 'Auto' : 'Manual',
 				FocusArea: safeEnumLookup(FOCUS_AREA_MAP, rawLensInfo.FocusArea, 'Default'),
-				NearLimit: safeEnumLookup(NEAR_LIMIT_MAP, rawLensInfo.NearLimit, '1cm'),
+				NearLimit:
+					this.imageEnumChoices.nearLimit?.find((choice) => choice.id === rawLensInfo.NearLimit)?.label ??
+					safeEnumLookup(NEAR_LIMIT_MAP, rawLensInfo.NearLimit, '1cm'),
 				AFSensitivity: safeEnumLookup(AF_SENSITIVITY_MAP, rawLensInfo.AFSensitivity, 'Low'),
 			}
 		})
@@ -779,6 +794,7 @@ export class BolinCamera {
 				Bright: number
 				WDR: boolean
 				WDRLevel: number
+				Mode?: number
 			}
 
 			return {
@@ -790,7 +806,8 @@ export class BolinCamera {
 
 	async setGammaInfo(gammaInfo: Partial<GammaInfo>): Promise<void> {
 		// Convert Level enum string to number if present
-		const apiPayload: Partial<{ Level: number; Bright: number; WDR: boolean; WDRLevel: number }> = {}
+		const apiPayload: Partial<{ Level: number; Bright: number; WDR: boolean; WDRLevel: number; Mode: number }> = {}
+		if (gammaInfo.Mode !== undefined) apiPayload.Mode = gammaInfo.Mode
 		if (gammaInfo.Bright !== undefined) apiPayload.Bright = gammaInfo.Bright
 		if (gammaInfo.WDR !== undefined) apiPayload.WDR = gammaInfo.WDR
 		if (gammaInfo.WDRLevel !== undefined) apiPayload.WDRLevel = gammaInfo.WDRLevel
@@ -1211,6 +1228,19 @@ export class BolinCamera {
 
 	getRollRange(): { min: number; max: number } | null {
 		return this.rollRange
+	}
+
+	getGammaModeChoices(): Array<{ id: number; label: string }> | null {
+		return this.imageEnumChoices.gammaMode
+	}
+
+	/** True when the camera's gamma Level is the 0.45–0.63 curve choice rather than a numeric adjustment (e.g. RANGE) */
+	getGammaLevelIsEnum(): boolean {
+		return this.gammaLevelIsEnum
+	}
+
+	getExposureModeChoices(): Array<{ id: number; label: ExposureMode }> {
+		return getExposureModeChoices(this.imageEnumChoices.exposureMode)
 	}
 
 	getAudioVolumeControl(): AudioVolumeControl | null {
@@ -1720,12 +1750,22 @@ export class BolinCamera {
 				this.buildShutterSpeedMap(imageContent)
 				this.buildIrisMap(imageContent)
 				this.tallyModeChoicesFromImageCaps = getTallyModeCapabilityChoices(imageContent)
+				this.imageEnumChoices = {
+					gammaMode: parseEnumCapabilityChoices(getNestedCapability(imageContent, 'GammaInfo', 'Mode')),
+					exposureMode: parseEnumCapabilityChoices(getNestedCapability(imageContent, 'ExposureInfo', 'Mode')),
+					nearLimit: parseEnumCapabilityChoices(getNestedCapability(imageContent, 'LensInfo', 'NearLimit')),
+				}
+				this.gammaLevelIsEnum = getNestedCapability(imageContent, 'GammaInfo', 'Level')?.Type === 'enum'
 			} catch (error) {
 				this.self.log('debug', `Failed to get image capabilities content: ${this.getErrorMessage(error)}`)
 				this.tallyModeChoicesFromImageCaps = null
+				this.imageEnumChoices = { gammaMode: null, exposureMode: null, nearLimit: null }
+				this.gammaLevelIsEnum = false
 			}
 		} else {
 			this.tallyModeChoicesFromImageCaps = null
+			this.imageEnumChoices = { gammaMode: null, exposureMode: null, nearLimit: null }
+			this.gammaLevelIsEnum = false
 		}
 		if (avStreamCapabilities.status === 'fulfilled' && avStreamCapabilities.value) {
 			capabilities.avStreamCapabilities = avStreamCapabilities.value

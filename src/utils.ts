@@ -57,13 +57,11 @@ export function findCapability(
 }
 
 /**
- * TallyMode enum choices from general capabilities (nested under OSDSystemInfo or similar).
+ * Reads the { id, label } choices of an enum capability, sorted by id
  */
-export function getTallyModeCapabilityChoices(
-	general: Record<string, unknown> | null | undefined,
+export function parseEnumCapabilityChoices(
+	cap: { Type: string; Data?: unknown } | null | undefined,
 ): Array<{ id: number; label: string }> | null {
-	if (!general) return null
-	const cap = findCapability(general, 'TallyMode')
 	if (cap?.Type !== 'enum' || !Array.isArray(cap.Data)) return null
 	const choices: Array<{ id: number; label: string }> = []
 	for (const item of cap.Data) {
@@ -75,6 +73,32 @@ export function getTallyModeCapabilityChoices(
 	if (choices.length === 0) return null
 	choices.sort((a, b) => a.id - b.id)
 	return choices
+}
+
+/**
+ * Gets a capability entry by its parent and field name (e.g. GammaInfo.Mode), where a field name
+ * like Mode or Level is too common to find with findCapability
+ */
+export function getNestedCapability(
+	content: Record<string, unknown> | null | undefined,
+	parent: string,
+	field: string,
+): { Type: string; Data?: unknown } | null {
+	const parentObj = content?.[parent]
+	if (!parentObj || typeof parentObj !== 'object') return null
+	const cap = (parentObj as Record<string, unknown>)[field]
+	if (!cap || typeof cap !== 'object' || typeof (cap as { Type?: unknown }).Type !== 'string') return null
+	return cap as { Type: string; Data?: unknown }
+}
+
+/**
+ * TallyMode enum choices from general capabilities (nested under OSDSystemInfo or similar).
+ */
+export function getTallyModeCapabilityChoices(
+	general: Record<string, unknown> | null | undefined,
+): Array<{ id: number; label: string }> | null {
+	if (!general) return null
+	return parseEnumCapabilityChoices(findCapability(general, 'TallyMode'))
 }
 
 export function formatTallyModeVariable(
@@ -133,16 +157,16 @@ export function buildIrisMapFromCapabilities(imageCapabilitiesContent: Record<st
 
 	if (cap?.Type === 'enum' && cap.Data && Array.isArray(cap.Data)) {
 		// Handle enum type - filter to common f-stops
-		const map: Record<number, string> = {}
+		const items: Array<{ value: number; label: string }> = []
 		for (const item of cap.Data) {
 			const dataItem = item as { Value?: number; Description?: string }
-			if (
-				typeof dataItem.Value === 'number' &&
-				typeof dataItem.Description === 'string' &&
-				isCommonFStop(dataItem.Description)
-			) {
-				map[dataItem.Value] = dataItem.Description
+			if (typeof dataItem.Value === 'number' && typeof dataItem.Description === 'string') {
+				items.push({ value: dataItem.Value, label: dataItem.Description })
 			}
+		}
+		const map: Record<number, string> = {}
+		for (const item of selectCommonFStops(items)) {
+			map[item.value] = item.label
 		}
 		if (Object.keys(map).length > 0) {
 			return { irisMap: map, irisRange: null }
@@ -388,95 +412,41 @@ export function buildShutterSpeedMapFromCapabilities(
 	return null
 }
 
+const COMMON_F_STOPS = [
+	1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.8, 3.2, 3.5, 4.0, 4.5, 5.0, 5.6, 6.3, 7.1, 8.0, 9.0, 10, 11, 13, 14, 16, 18,
+	20, 22, 25, 29, 32,
+]
+
+// Some models (e.g. RANGE) report fine-grained stops like F1.61 or F2.08, so match by value rather than label
+const F_STOP_TOLERANCE = 0.05
+
 /**
- * Helper function to check if an iris value is a common f-stop
- * Filters to standard camera iris values - only exact matches
+ * Picks, for each standard f-stop, the camera iris value closest to it (within 5%), plus "Close"
  */
-export function isCommonFStop(label: string): boolean {
-	// Special case for "Close"
-	if (label.toLowerCase() === 'close') return true
+export function selectCommonFStops<T extends { label: string }>(items: T[]): T[] {
+	const selected = new Set<T>()
+	const withNumbers: Array<{ item: T; fStop: number }> = []
+	for (const item of items) {
+		if (item.label.trim().toLowerCase() === 'close') {
+			selected.add(item)
+			continue
+		}
+		const match = item.label.match(/^\s*F?\s*(\d+(?:\.\d+)?)\s*$/i)
+		if (match) withNumbers.push({ item, fStop: Number.parseFloat(match[1]) })
+	}
 
-	// Common f-stop values from F1.0 to F32, plus "Close"
-	// Include variations like "F1.0", "F1", "1.0", "1" to handle different formats
-	const commonFStops = [
-		'Close',
-		'F1.0',
-		'F1',
-		'1.0',
-		'1',
-		'F1.2',
-		'1.2',
-		'F1.4',
-		'1.4',
-		'F1.6',
-		'1.6',
-		'F1.8',
-		'1.8',
-		'F2.0',
-		'F2',
-		'2.0',
-		'2',
-		'F2.2',
-		'2.2',
-		'F2.4',
-		'2.4',
-		'F2.8',
-		'2.8',
-		'F3.2',
-		'3.2',
-		'F3.5',
-		'3.5',
-		'F4.0',
-		'F4',
-		'4.0',
-		'4',
-		'F4.5',
-		'4.5',
-		'F5.0',
-		'F5',
-		'5.0',
-		'5',
-		'F5.6',
-		'5.6',
-		'F6.3',
-		'6.3',
-		'F7.1',
-		'7.1',
-		'F8.0',
-		'F8',
-		'8.0',
-		'8',
-		'F9.0',
-		'F9',
-		'9.0',
-		'9',
-		'F10',
-		'10',
-		'F11',
-		'11',
-		'F13',
-		'13',
-		'F14',
-		'14',
-		'F16',
-		'16',
-		'F18',
-		'18',
-		'F20',
-		'20',
-		'F22',
-		'22',
-		'F25',
-		'25',
-		'F29',
-		'29',
-		'F32',
-		'32',
-	]
+	for (const stop of COMMON_F_STOPS) {
+		let best: { item: T; distance: number } | null = null
+		for (const { item, fStop } of withNumbers) {
+			const distance = Math.abs(fStop - stop) / stop
+			if (distance <= F_STOP_TOLERANCE && (!best || distance < best.distance)) {
+				best = { item, distance }
+			}
+		}
+		if (best) selected.add(best.item)
+	}
 
-	// Check exact match (case-insensitive, with/without F prefix)
-	const normalizedLabel = label.replace(/^F/i, '').trim().toLowerCase()
-	return commonFStops.some((fStop) => fStop.replace(/^F/i, '').trim().toLowerCase() === normalizedLabel)
+	return items.filter((item) => selected.has(item))
 }
 
 /**

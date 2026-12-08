@@ -1,4 +1,5 @@
 import type { BolinModuleInstance } from './main.js'
+import { getExposureModeChoices } from './constants.js'
 import { updateSpeedVariables } from './variables.js'
 import type {
 	CapabilityDataValue,
@@ -1628,61 +1629,89 @@ export function UpdateActions(self: BolinModuleInstance): void {
 		{
 			capabilities: ['GammaInfo'],
 			createActions: () => {
-				createToggleAction(
-					'wdr',
-					'Gamma - WDR',
-					() => self.camera?.getState().gammaInfo?.WDR,
-					async (value) => {
-						await self.camera!.setGammaInfo({ WDR: value })
-					},
-					'Enable or disable wide dynamic range',
-				)
-				actions['gammaLevel'] = {
-					name: 'Gamma - Level',
-					options: [
-						{
-							type: 'dropdown',
-							label: 'Level',
-							choices: [
-								{ label: 'Default', id: 0 },
-								{ label: '0.45', id: 1 },
-								{ label: '0.50', id: 2 },
-								{ label: '0.55', id: 3 },
-								{ label: '0.63', id: 4 },
-							],
-							default: 0,
-							id: 'level',
+				if (hasCapability('GammaInfo.WDR')) {
+					createToggleAction(
+						'wdr',
+						'Gamma - WDR',
+						() => self.camera?.getState().gammaInfo?.WDR,
+						async (value) => {
+							await self.camera!.setGammaInfo({ WDR: value })
 						},
-					],
-					description: 'Set the gamma level',
-					callback: async (action) => {
-						if (!self.camera) return
-						const levelNumber = action.options.level as number
-						await self.camera.setGammaInfo({ Level: levelNumber } as unknown as Partial<GammaInfo>)
-					},
+						'Enable or disable wide dynamic range',
+					)
 				}
-				createValueAction(
-					'gammaBright',
-					'Gamma - Bright',
-					() => self.camera?.getState().gammaInfo?.Bright,
-					async (value) => {
-						await self.camera!.setGammaInfo({ Bright: value })
-					},
-					50,
-					1,
-					'Set the gamma brightness level',
-				)
-				createValueAction(
-					'wdrLevel',
-					'Gamma - WDR Level',
-					() => self.camera?.getState().gammaInfo?.WDRLevel,
-					async (value) => {
-						await self.camera!.setGammaInfo({ WDRLevel: value })
-					},
-					50,
-					1,
-					'Set the wide dynamic range level',
-				)
+				if (!capabilitiesLoaded || self.camera?.getGammaLevelIsEnum()) {
+					actions['gammaLevel'] = {
+						name: 'Gamma - Level',
+						options: [
+							{
+								type: 'dropdown',
+								label: 'Level',
+								choices: [
+									{ label: 'Default', id: 0 },
+									{ label: '0.45', id: 1 },
+									{ label: '0.50', id: 2 },
+									{ label: '0.55', id: 3 },
+									{ label: '0.63', id: 4 },
+								],
+								default: 0,
+								id: 'level',
+							},
+						],
+						description: 'Set the gamma level',
+						callback: async (action) => {
+							if (!self.camera) return
+							const levelNumber = action.options.level as number
+							await self.camera.setGammaInfo({ Level: levelNumber } as unknown as Partial<GammaInfo>)
+						},
+					}
+				}
+				const gammaModeChoices = self.camera?.getGammaModeChoices()
+				if (gammaModeChoices) {
+					actions['gammaMode'] = {
+						name: 'Gamma - Mode',
+						options: [
+							{
+								type: 'dropdown',
+								label: 'Mode',
+								choices: gammaModeChoices,
+								default: gammaModeChoices[0].id,
+								id: 'mode',
+							},
+						],
+						description: 'Set the gamma curve',
+						callback: async (action) => {
+							if (!self.camera) return
+							await self.camera.setGammaInfo({ Mode: action.options.mode as number })
+						},
+					}
+				}
+				if (hasCapability('GammaInfo.Bright')) {
+					createValueAction(
+						'gammaBright',
+						'Gamma - Bright',
+						() => self.camera?.getState().gammaInfo?.Bright,
+						async (value) => {
+							await self.camera!.setGammaInfo({ Bright: value })
+						},
+						50,
+						1,
+						'Set the gamma brightness level',
+					)
+				}
+				if (hasCapability('GammaInfo.WDRLevel')) {
+					createValueAction(
+						'wdrLevel',
+						'Gamma - WDR Level',
+						() => self.camera?.getState().gammaInfo?.WDRLevel,
+						async (value) => {
+							await self.camera!.setGammaInfo({ WDRLevel: value })
+						},
+						50,
+						1,
+						'Set the wide dynamic range level',
+					)
+				}
 			},
 		},
 		{
@@ -1731,18 +1760,14 @@ export function UpdateActions(self: BolinModuleInstance): void {
 					'Enable or disable smart exposure',
 				)
 
+				const exposureModeChoices = self.camera?.getExposureModeChoices() ?? getExposureModeChoices(null)
 				actions['exposureMode'] = {
 					name: 'Exposure - Mode',
 					options: [
 						{
 							type: 'dropdown',
 							label: 'Mode',
-							choices: [
-								{ label: 'Auto', id: 0 },
-								{ label: 'Manual', id: 1 },
-								{ label: 'ShutterPri', id: 2 },
-								{ label: 'IrisPri', id: 3 },
-							],
+							choices: exposureModeChoices,
 							default: 0,
 							id: 'mode',
 						},

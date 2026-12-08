@@ -2,6 +2,7 @@ import { CompanionPresetDefinitions, type CompanionOptionValues } from '@compani
 import type { BolinModuleInstance } from './main.js'
 import { sortIrisChoices, convertIrisRangeToMap, parseDbFromVolumeLabel, ndFilterChoices } from './utils.js'
 import { icons } from './icons.js'
+import { getExposureModeChoices } from './constants.js'
 
 export function UpdatePresets(self: BolinModuleInstance): void {
 	const presets: CompanionPresetDefinitions = {}
@@ -1564,9 +1565,11 @@ export function UpdatePresets(self: BolinModuleInstance): void {
 		'Defog\\nLevel',
 	)
 
-	// Gamma Level presets
-	const hasGammaLevelCapability = !capabilitiesLoaded || (self.camera?.hasCapability('GammaLevel') ?? false)
-	if (hasGammaLevelCapability) {
+	// Gamma presets: models differ in which gamma fields they have, so each set is gated on its own field
+	const hasGammaCapability = (field: string): boolean =>
+		!capabilitiesLoaded || (self.camera?.hasCapability(`GammaInfo.${field}`) ?? false)
+
+	if (!capabilitiesLoaded || self.camera?.getGammaLevelIsEnum()) {
 		presets['presetGammaLevelHeader'] = {
 			category: 'Gamma',
 			name: 'Gamma Level',
@@ -1618,7 +1621,46 @@ export function UpdatePresets(self: BolinModuleInstance): void {
 				],
 			}
 		}
+	}
 
+	const gammaModeChoices = self.camera?.getGammaModeChoices()
+	if (gammaModeChoices) {
+		presets['presetGammaModeHeader'] = {
+			category: 'Gamma',
+			name: 'Gamma Mode',
+			type: 'text',
+			text: '',
+		}
+		for (const mode of gammaModeChoices) {
+			presets[`presetGammaMode${mode.id}`] = {
+				type: 'button',
+				category: 'Gamma',
+				name: `Gamma Mode ${mode.label}`,
+				style: {
+					bgcolor: Color.lightGray,
+					color: Color.white,
+					text: `GAMMA\\n${mode.label}`,
+					size: '14',
+					show_topbar: false,
+				},
+				steps: [
+					{
+						down: [{ actionId: 'gammaMode', options: { mode: mode.id } }],
+						up: [],
+					},
+				],
+				feedbacks: [
+					{
+						feedbackId: 'gammaMode',
+						options: { mode: mode.id },
+						style: { bgcolor: Color.green },
+					},
+				],
+			}
+		}
+	}
+
+	if (hasGammaCapability('Bright')) {
 		// Gamma Bright presets
 		createAdjustmentPresets(
 			'presetGammaBright',
@@ -1631,7 +1673,9 @@ export function UpdatePresets(self: BolinModuleInstance): void {
 				valueSize: 12,
 			},
 		)
+	}
 
+	if (hasGammaCapability('WDR')) {
 		// Gamma WDR presets
 		presets['presetGammaWDRHeader'] = {
 			category: 'Gamma',
@@ -1656,7 +1700,9 @@ export function UpdatePresets(self: BolinModuleInstance): void {
 				mode.id === 'toggle',
 			)
 		}
+	}
 
+	if (hasGammaCapability('WDRLevel')) {
 		// Gamma WDR Level presets
 		createAdjustmentPresets('presetGammaWDRLevel', 'Gamma', 'Gamma WDR Level', 'wdrLevel', 'wdr_level', 'WDR\\nLEVEL', {
 			valueSize: 12,
@@ -2281,12 +2327,15 @@ export function UpdatePresets(self: BolinModuleInstance): void {
 		type: 'text',
 		text: '',
 	}
-	for (const mode of [
-		{ id: 0, label: 'Auto', text: 'EXP\\nAUTO' },
-		{ id: 1, label: 'Manual', text: 'EXP\\nMANUAL' },
-		{ id: 2, label: 'ShutterPri', text: 'EXP\\nSHUTTER\\nPRI' },
-		{ id: 3, label: 'IrisPri', text: 'EXP\\nIRIS\\nPRI' },
-	]) {
+	const exposureModeText: Record<string, string> = {
+		Auto: 'EXP\\nAUTO',
+		Manual: 'EXP\\nMANUAL',
+		ShutterPri: 'EXP\\nSHUTTER\\nPRI',
+		IrisPri: 'EXP\\nIRIS\\nPRI',
+		GainPri: 'EXP\\nGAIN\\nPRI',
+	}
+	for (const choice of self.camera?.getExposureModeChoices() ?? getExposureModeChoices(null)) {
+		const mode = { ...choice, text: exposureModeText[choice.label] }
 		presets[`presetExposureMode${mode.label}`] = {
 			type: 'button',
 			category: 'Exposure',

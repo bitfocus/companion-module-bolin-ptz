@@ -75,7 +75,19 @@ export const EXPOSURE_MODE_MAP = {
 	1: 'Manual',
 	2: 'ShutterPri',
 	3: 'IrisPri',
-} as const satisfies Record<number, 'Auto' | 'Manual' | 'ShutterPri' | 'IrisPri'>
+	4: 'GainPri',
+} as const satisfies Record<number, 'Auto' | 'Manual' | 'ShutterPri' | 'IrisPri' | 'GainPri'>
+
+/**
+ * Exposure mode choices, limited to the modes the camera reports when it reports them
+ */
+export function getExposureModeChoices(
+	reported: Array<{ id: number }> | null,
+): Array<{ id: number; label: (typeof EXPOSURE_MODE_MAP)[keyof typeof EXPOSURE_MODE_MAP] }> {
+	const known = Object.entries(EXPOSURE_MODE_MAP).map(([id, label]) => ({ id: Number(id), label }))
+	if (!reported) return known
+	return known.filter((mode) => reported.some((choice) => choice.id === mode.id))
+}
 
 export const SHUTTER_SPEED_MAP = {
 	9: '1/60',
