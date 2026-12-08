@@ -127,6 +127,18 @@ export function UpdateVariableDefinitions(self: BolinModuleInstance): void {
 					{ name: 'Picture - HLC Mode', variableId: 'hlc_mode' },
 					{ name: 'Picture - BLC', variableId: 'blc' },
 				]
+				if (!capabilitiesLoaded || self.camera?.hasCapability('PictureInfo.WDR')) {
+					baseVariables.push({ name: 'Picture - WDR', variableId: 'picture_wdr' })
+				}
+				if (!capabilitiesLoaded || self.camera?.hasCapability('PictureInfo.WDRLevel')) {
+					baseVariables.push({ name: 'Picture - WDR Level', variableId: 'picture_wdr_level' })
+				}
+				if (!capabilitiesLoaded || self.camera?.hasCapability('PictureInfo.Bright')) {
+					baseVariables.push({ name: 'Picture - Bright', variableId: 'picture_bright' })
+				}
+				if (!capabilitiesLoaded || self.camera?.getPictureNDFilterChoices()) {
+					baseVariables.push({ name: 'Picture - ND Filter', variableId: 'picture_nd_filter' })
+				}
 
 				// Check if camera has color matrix capabilities
 				const hasColorMatrixCapability =
@@ -165,12 +177,21 @@ export function UpdateVariableDefinitions(self: BolinModuleInstance): void {
 		},
 		{
 			capabilities: ['GammaInfo'],
-			variables: [
-				{ name: 'Gamma - Level', variableId: 'gamma_level' },
-				{ name: 'Gamma - Bright', variableId: 'gamma_bright' },
-				{ name: 'Gamma - WDR', variableId: 'wdr' },
-				{ name: 'Gamma - WDR Level', variableId: 'wdr_level' },
-			],
+			variables: () => {
+				const hasGammaField = (field: string): boolean =>
+					!capabilitiesLoaded || (self.camera?.hasCapability(`GammaInfo.${field}`) ?? false)
+				const gammaVariables: Array<{ name: string; variableId: string }> = []
+				if (!capabilitiesLoaded || self.camera?.getGammaLevelIsEnum()) {
+					gammaVariables.push({ name: 'Gamma - Level', variableId: 'gamma_level' })
+				}
+				if (self.camera?.getGammaModeChoices()) {
+					gammaVariables.push({ name: 'Gamma - Mode', variableId: 'gamma_mode' })
+				}
+				if (hasGammaField('Bright')) gammaVariables.push({ name: 'Gamma - Bright', variableId: 'gamma_bright' })
+				if (hasGammaField('WDR')) gammaVariables.push({ name: 'Gamma - WDR', variableId: 'wdr' })
+				if (hasGammaField('WDRLevel')) gammaVariables.push({ name: 'Gamma - WDR Level', variableId: 'wdr_level' })
+				return gammaVariables
+			},
 		},
 		{
 			capabilities: ['WhiteBalanceInfo', 'WhiteBalance'],
@@ -422,8 +443,8 @@ export function UpdateVariableDefinitions(self: BolinModuleInstance): void {
 			{ name: 'Outdoor - Heater', variableId: 'exu_heater' },
 			{ name: 'Outdoor - Laser', variableId: 'exu_laser' },
 
-			{ name: 'EXU - Teleconverter', variableId: 'teleconverter' },
-			{ name: 'EXU - ND Filter', variableId: 'nd_filter' },
+			{ name: 'Outdoor - Teleconverter', variableId: 'teleconverter' },
+			{ name: 'Outdoor - ND Filter', variableId: 'nd_filter' },
 		)
 	}
 
@@ -561,6 +582,17 @@ export function UpdateVariablesOnStateChange(
 		{ getValue: (p: PictureInfo) => (p.Mirror ? 'On' : 'Off'), variableId: 'mirror' },
 		{ getValue: (p: PictureInfo) => (p.HLCMode ? 'On' : 'Off'), variableId: 'hlc_mode' },
 		{ getValue: (p: PictureInfo) => (p.BLC || p.BacklightCom ? 'On' : 'Off'), variableId: 'blc' },
+		{
+			getValue: (p: PictureInfo) => (p.WDR === undefined ? undefined : p.WDR ? 'On' : 'Off'),
+			variableId: 'picture_wdr',
+		},
+		{ getValue: (p: PictureInfo) => p.WDRLevel, variableId: 'picture_wdr_level' },
+		{ getValue: (p: PictureInfo) => p.Bright, variableId: 'picture_bright' },
+		{
+			getValue: (p: PictureInfo) =>
+				self.camera?.getPictureNDFilterChoices()?.find((choice) => choice.id === p.NDFilter)?.label ?? p.NDFilter,
+			variableId: 'picture_nd_filter',
+		},
 	]
 
 	// Check if camera has color matrix capabilities
@@ -629,6 +661,11 @@ export function UpdateVariablesOnStateChange(
 	// Update gamma info variables if changed
 	updateFields(variables, previousState?.gammaInfo, currentState.gammaInfo, [
 		{ getValue: (g) => g?.Level, variableId: 'gamma_level' },
+		{
+			getValue: (g) =>
+				self.camera?.getGammaModeChoices()?.find((choice) => choice.id === g.Mode)?.label ?? g.Mode ?? '',
+			variableId: 'gamma_mode',
+		},
 		{ getValue: (g) => g.Bright, variableId: 'gamma_bright' },
 		{ getValue: (g) => (g.WDR ? 'On' : 'Off'), variableId: 'wdr' },
 		{ getValue: (g) => g.WDRLevel, variableId: 'wdr_level' },

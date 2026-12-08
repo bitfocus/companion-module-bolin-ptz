@@ -169,11 +169,6 @@ export type FocusMode = 'Auto' | 'Manual'
 export type FocusArea = 'Default' | 'All' | 'Top' | 'Center' | 'Bottom'
 
 /**
- * Near limit enum
- */
-export type NearLimit = '1cm' | '30cm' | '1.0m'
-
-/**
  * AF sensitivity enum
  */
 export type AFSensitivity = 'Low' | 'Middle' | 'High'
@@ -184,7 +179,7 @@ export type AFSensitivity = 'Low' | 'Middle' | 'High'
 export interface LensInfo {
 	FocusMode: FocusMode
 	FocusArea: FocusArea
-	NearLimit: NearLimit
+	NearLimit: string
 	AFSensitivity: AFSensitivity
 	SmartFocus: boolean
 	DigitalZoom: boolean
@@ -250,6 +245,11 @@ export interface PictureInfo {
 	GreenValue: number
 	CyanValue: number
 	BlueValue: number
+	/** Models such as RANGE and R9-L420N have these in PictureInfo rather than GammaInfo */
+	WDR?: boolean
+	WDRLevel?: number
+	Bright?: number
+	NDFilter?: number
 }
 
 /**
@@ -261,10 +261,13 @@ export type GammaLevel = 'Default' | '0.45' | '0.50' | '0.55' | '0.63'
  * Gamma information
  */
 export interface GammaInfo {
-	Level: GammaLevel
+	/** A numeric adjustment rather than a curve on models whose Level is a range (e.g. RANGE) */
+	Level: GammaLevel | number
 	Bright: number
 	WDR: boolean
 	WDRLevel: number
+	/** Gamma curve on models that have it (e.g. RANGE, SD530); its choices come from the camera's capabilities */
+	Mode?: number
 }
 
 /**
@@ -360,7 +363,7 @@ export interface WhiteBalanceInfo {
 /**
  * Exposure mode enum
  */
-export type ExposureMode = 'Auto' | 'Manual' | 'ShutterPri' | 'IrisPri'
+export type ExposureMode = 'Auto' | 'Manual' | 'ShutterPri' | 'IrisPri' | 'GainPri'
 
 /**
  * Exposure information
@@ -784,6 +787,8 @@ export interface ExuInfo {
 	status: number
 }
 
+export type ExuNDFilter = 'OFF' | '1/4' | '1/16' | '1/64'
+
 /**
  * EXU OSD state (from /api/ptz/osd-info)
  */
@@ -792,9 +797,8 @@ export interface ExuOSDInfo {
 		'tele-convert-mode': boolean
 	}
 	picture: {
-		'nd-filter': 'OFF' | '1/4' | '1/16' | '1/64'
+		'nd-filter': ExuNDFilter
 	}
-
 	system: {
 		'dc-12v-out': boolean
 	}

@@ -7,3 +7,7 @@ DEBUG-*
 /.yarn
 /.vscode
 .DS_Store
+
+# API examples scraped by `yarn scrape:api`, and the summary of how models differ
+/test/fixtures/api/
+/test/fixtures/api-surface.json

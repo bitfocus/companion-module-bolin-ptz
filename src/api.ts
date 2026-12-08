@@ -31,6 +31,7 @@ import type {
 	GammaInfo,
 	WhiteBalanceInfo,
 	ExposureInfo,
+	ExposureMode,
 	PositionLimitations,
 	VideoOutputInfo,
 	GeneralCapabilities,
@@ -52,6 +53,7 @@ import type {
 	AutoRestartRequest,
 	ExuInfo,
 	ExuOSDInfo,
+	ExuNDFilter,
 } from './types.js'
 import type { BolinModuleInstance } from './main.js'
 import { UpdateVariablesOnStateChange } from './variables.js'
@@ -60,9 +62,13 @@ import {
 	buildIrisMapFromCapabilities,
 	buildShutterSpeedMapFromCapabilities,
 	deepEqual,
+	findCapability,
 	formatAudioVolumeDisplay,
 	getEffectiveAudioVolume,
+	getNestedCapability,
 	getTallyModeCapabilityChoices,
+	parseEnumCapabilityChoices,
+	parseRangeCapability,
 	type AudioVolumeControl,
 } from './utils.js'
 import {
@@ -71,6 +77,7 @@ import {
 	DEFOG_MODE_MAP,
 	EFFECT_MAP,
 	EXPOSURE_MODE_MAP,
+	getExposureModeChoices,
 	FOCUS_AREA_MAP,
 	GAMMA_LEVEL_MAP,
 	NEAR_LIMIT_MAP,
@@ -134,6 +141,15 @@ export class BolinCamera {
 	private capabilitySet: Set<string> | null = null
 	private usesSpeedField = false // Some camera models use 'Speed' instead of 'ShutterSpeed'
 	private audioVolumeControl: AudioVolumeControl | null = null
+	private rollRange: { min: number; max: number } | null = null
+	/** Enum choices from ReqGetImageCapabilities for fields whose values differ between models */
+	private imageEnumChoices: {
+		gammaMode: Array<{ id: number; label: string }> | null
+		exposureMode: Array<{ id: number; label: string }> | null
+		nearLimit: Array<{ id: number; label: string }> | null
+		pictureNDFilter: Array<{ id: number; label: string }> | null
+	} = { gammaMode: null, exposureMode: null, nearLimit: null, pictureNDFilter: null }
+	private gammaLevelIsEnum = false
 	/** TallyMode enum labels from ReqGetImageCapabilities content (fallback: generalCapabilities in state). */
 	private tallyModeChoicesFromImageCaps: Array<{ id: number; label: string }> | null = null
 	private isEXUModel: boolean = false
@@ -253,6 +269,9 @@ export class BolinCamera {
 		this.capabilitySet = null
 		this.previousState = null
 		this.audioVolumeControl = null
+		this.rollRange = null
+		this.imageEnumChoices = { gammaMode: null, exposureMode: null, nearLimit: null, pictureNDFilter: null }
+		this.gammaLevelIsEnum = false
 		this.tallyModeChoicesFromImageCaps = null
 		this.isEXUModel = false
 		this.apiSessionCookie = null
@@ -586,40 +605,49 @@ export class BolinCamera {
 				...rawLensInfo,
 				FocusMode: rawLensInfo.FocusMode === 0 ? 'Auto' : 'Manual',
 				FocusArea: safeEnumLookup(FOCUS_AREA_MAP, rawLensInfo.FocusArea, 'Default'),
-				NearLimit: safeEnumLookup(NEAR_LIMIT_MAP, rawLensInfo.NearLimit, '1cm'),
+				NearLimit:
+					this.imageEnumChoices.nearLimit?.find((choice) => choice.id === rawLensInfo.NearLimit)?.label ??
+					safeEnumLookup(NEAR_LIMIT_MAP, rawLensInfo.NearLimit, '1cm'),
 				AFSensitivity: safeEnumLookup(AF_SENSITIVITY_MAP, rawLensInfo.AFSensitivity, 'Low'),
 			}
 		})
 	}
-	// Teleconverter support will be added here
 	async setLensInfo(lensInfo: Partial<LensInfo>): Promise<void> {
 		await this.sendRequest('/apiv2/image', 'ReqSetLensInfo', {
 			LensInfo: lensInfo,
 		})
 	}
 	/**
-	 * Sets EXU Teleconverter mode using the /api endpoint.
+	 * Sends a request on the /api session, logging in first if needed. The session cookie can expire
+	 * mid-session, so re-login once and retry on an auth failure.
 	 */
-	async setTeleconverter(enable: boolean): Promise<void> {
+	private async sendApiRequest(path: string, body: unknown): Promise<Response> {
+		const send = async (): Promise<Response> => {
+			if (!this.apiSessionCookie) {
+				throw new Error(`No API session cookie for ${path}`)
+			}
+			return fetch(`http://${this.config.host}:${this.config.port}${path}`, {
+				method: body === null ? 'GET' : 'POST',
+				headers: { 'Content-Type': 'application/json', Cookie: this.apiSessionCookie },
+				body: body === null ? undefined : JSON.stringify(body),
+			})
+		}
 		if (!this.apiSessionCookie) {
 			await this.loginApiSession()
 		}
+		let response = await send()
+		if (response.status === 401 || response.status === 403) {
+			await this.loginApiSession()
+			response = await send()
+		}
+		return response
+	}
 
-		const url = `http://${this.config.host}:${this.config.port}/api/ptz/osd-apply`
-
-		const response = await fetch(url, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				Cookie: this.apiSessionCookie!,
-			},
-			body: JSON.stringify({
-				lens: {
-					'tele-convert-mode': enable,
-				},
-			}),
-		})
-
+	/**
+	 * Sets EXU Teleconverter mode using the /api endpoint.
+	 */
+	async setTeleconverter(enable: boolean): Promise<void> {
+		const response = await this.sendApiRequest('/api/ptz/osd-apply', { lens: { 'tele-convert-mode': enable } })
 		if (!response.ok) {
 			throw new Error(`Teleconverter request failed: ${response.status}`)
 		}
@@ -629,55 +657,18 @@ export class BolinCamera {
 	 * Sets EXU DC 12V out mode using the /api endpoint.
 	 */
 	async setDC12VOutput(enable: boolean): Promise<void> {
-		if (!this.apiSessionCookie) {
-			await this.loginApiSession()
-		}
-
-		const url = `http://${this.config.host}:${this.config.port}/api/ptz/osd-apply`
-
-		const response = await fetch(url, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				Cookie: this.apiSessionCookie!,
-			},
-			body: JSON.stringify({
-				system: {
-					'dc-12v-out': enable,
-				},
-			}),
-		})
-
+		const response = await this.sendApiRequest('/api/ptz/osd-apply', { system: { 'dc-12v-out': enable } })
 		if (!response.ok) {
 			throw new Error(`DC12V request failed: ${response.status}`)
 		}
-
 		await this.getEXUOSDInfo()
 	}
 
 	/**
 	 * Sets EXU ND filter using the /api endpoint.
 	 */
-	async setNDFilter(mode: 'OFF' | '1/4' | '1/16' | '1/64'): Promise<void> {
-		if (!this.apiSessionCookie) {
-			await this.loginApiSession()
-		}
-
-		const url = `http://${this.config.host}:${this.config.port}/api/ptz/osd-apply`
-
-		const response = await fetch(url, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				Cookie: this.apiSessionCookie!,
-			},
-			body: JSON.stringify({
-				picture: {
-					'nd-filter': mode,
-				},
-			}),
-		})
-
+	async setNDFilter(mode: ExuNDFilter): Promise<void> {
+		const response = await this.sendApiRequest('/api/ptz/osd-apply', { picture: { 'nd-filter': mode } })
 		if (!response.ok) {
 			throw new Error(`ND filter request failed: ${response.status}`)
 		}
@@ -688,19 +679,7 @@ export class BolinCamera {
 	 * Gets EXU OSD information from /api/ptz/osd-info
 	 */
 	async getEXUOSDInfo(): Promise<ExuOSDInfo> {
-		if (!this.apiSessionCookie) {
-			await this.loginApiSession()
-		}
-
-		const url = `http://${this.config.host}:${this.config.port}/api/ptz/osd-info`
-
-		const response = await fetch(url, {
-			method: 'GET',
-			headers: {
-				Cookie: this.apiSessionCookie!,
-			},
-		})
-
+		const response = await this.sendApiRequest('/api/ptz/osd-info', null)
 		if (!response.ok) {
 			throw new Error(`EXU OSD request failed: ${response.status}`)
 		}
@@ -753,6 +732,10 @@ export class BolinCamera {
 				GreenValue: number
 				CyanValue: number
 				BlueValue: number
+				WDR?: boolean
+				WDRLevel?: number
+				Bright?: number
+				NDFilter?: number
 			}
 
 			return {
@@ -775,18 +758,23 @@ export class BolinCamera {
 				Bright: number
 				WDR: boolean
 				WDRLevel: number
+				Mode?: number
 			}
 
 			return {
 				...rawGammaInfo,
-				Level: safeEnumLookup(GAMMA_LEVEL_MAP, rawGammaInfo?.Level ?? 0, 'Default'),
+				Level:
+					this.capabilitySet && !this.gammaLevelIsEnum
+						? rawGammaInfo?.Level
+						: safeEnumLookup(GAMMA_LEVEL_MAP, rawGammaInfo?.Level ?? 0, 'Default'),
 			}
 		})
 	}
 
 	async setGammaInfo(gammaInfo: Partial<GammaInfo>): Promise<void> {
 		// Convert Level enum string to number if present
-		const apiPayload: Partial<{ Level: number; Bright: number; WDR: boolean; WDRLevel: number }> = {}
+		const apiPayload: Partial<{ Level: number; Bright: number; WDR: boolean; WDRLevel: number; Mode: number }> = {}
+		if (gammaInfo.Mode !== undefined) apiPayload.Mode = gammaInfo.Mode
 		if (gammaInfo.Bright !== undefined) apiPayload.Bright = gammaInfo.Bright
 		if (gammaInfo.WDR !== undefined) apiPayload.WDR = gammaInfo.WDR
 		if (gammaInfo.WDRLevel !== undefined) apiPayload.WDRLevel = gammaInfo.WDRLevel
@@ -1205,6 +1193,27 @@ export class BolinCamera {
 		return this.irisRange
 	}
 
+	getRollRange(): { min: number; max: number } | null {
+		return this.rollRange
+	}
+
+	getPictureNDFilterChoices(): Array<{ id: number; label: string }> | null {
+		return this.imageEnumChoices.pictureNDFilter
+	}
+
+	getGammaModeChoices(): Array<{ id: number; label: string }> | null {
+		return this.imageEnumChoices.gammaMode
+	}
+
+	/** True when the camera's gamma Level is the 0.45–0.63 curve choice rather than a numeric adjustment (e.g. RANGE) */
+	getGammaLevelIsEnum(): boolean {
+		return this.gammaLevelIsEnum
+	}
+
+	getExposureModeChoices(): Array<{ id: number; label: ExposureMode }> {
+		return getExposureModeChoices(this.imageEnumChoices.exposureMode)
+	}
+
 	getAudioVolumeControl(): AudioVolumeControl | null {
 		return this.audioVolumeControl
 	}
@@ -1569,9 +1578,19 @@ export class BolinCamera {
 		capabilityName: string,
 		version?: string,
 	): Promise<string[] | null> {
+		const content = await this.fetchCapabilitiesContent(endpoint, cmd, capabilityName, version)
+		return content ? this.extractObjectNames(content) : null
+	}
+
+	private async fetchCapabilitiesContent(
+		endpoint: string,
+		cmd: string,
+		capabilityName: string,
+		version?: string,
+	): Promise<Record<string, unknown> | null> {
 		try {
 			const response = await this.sendRequest(endpoint, cmd, undefined, version)
-			return this.extractObjectNames(response.Content)
+			return response.Content
 		} catch (error) {
 			this.self.log('debug', `Failed to get ${capabilityName}: ${this.getErrorMessage(error)}`)
 			return null
@@ -1619,17 +1638,8 @@ export class BolinCamera {
 			if (!response.ok) return
 			const data = (await response.json()) as { model?: string; status?: number }
 			this.isEXUModel = data.model?.startsWith('EXU') ?? false
-			this.self.log('info', `EXU detected = ${this.isEXUModel}, model=${data.model}`)
 			if (this.isEXUModel) {
-				this.self.log('info', 'Calling updateModuleComponents()')
-				this.self.updateModuleComponents()
-			}
-
-			if (this.isEXUModel) {
-				this.self.log('debug', 'EXU outdoor unit detected, enabling EXU status polling')
-
-				//Refresh Companion UI now that EXU features are known
-				this.self.updateModuleComponents()
+				this.self.log('debug', `EXU outdoor unit detected (model=${data.model}), enabling EXU status polling`)
 			}
 		} catch {
 			// Not an EXU model or endpoint not available — silently ignore
@@ -1638,33 +1648,10 @@ export class BolinCamera {
 	}
 
 	/**
-	 * Sends the /api/ptz/exu-info request using the current session cookie.
-	 */
-	private async fetchEXUInfo(): Promise<Response> {
-		if (!this.apiSessionCookie) {
-			throw new Error('No API session cookie for EXU info request')
-		}
-		const url = `http://${this.config.host}:${this.config.port}/api/ptz/exu-info`
-		return fetch(url, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json', Cookie: this.apiSessionCookie },
-			body: '{}',
-		})
-	}
-
-	/**
 	 * Fetches EXU outdoor unit status from /api/ptz/exu-info and stores in state.
-	 * The /api session cookie can expire mid-session, so re-login once and retry on auth failure.
 	 */
 	async getEXUInfo(): Promise<ExuInfo> {
-		if (!this.apiSessionCookie) {
-			await this.loginApiSession()
-		}
-		let response = await this.fetchEXUInfo()
-		if (response.status === 401 || response.status === 403) {
-			await this.loginApiSession()
-			response = await this.fetchEXUInfo()
-		}
+		const response = await this.sendApiRequest('/api/ptz/exu-info', {})
 		if (!response.ok) {
 			throw new Error(`EXU info request failed with status: ${response.status}`)
 		}
@@ -1691,7 +1678,7 @@ export class BolinCamera {
 			encodeCapabilities,
 		] = await Promise.allSettled([
 			this.fetchCapabilities('/apiv2/system', 'ReqGetSystemCapabilities', 'system capabilities'),
-			this.fetchCapabilities('/apiv2/ptzctrl', 'ReqGetPTZFCapabilities', 'PTZF capabilities'),
+			this.fetchCapabilitiesContent('/apiv2/ptzctrl', 'ReqGetPTZFCapabilities', 'PTZF capabilities'),
 			this.fetchCapabilities('/apiv2/image', 'ReqGetImageCapabilities', 'image capabilities'),
 			this.fetchCapabilities('/apiv2/av', 'ReqGetAVStreamCapabilities', 'AV stream capabilities'),
 			this.fetchCapabilities('/apiv2/network', 'ReqGetNetworkCapabilities', 'network capabilities'),
@@ -1702,8 +1689,10 @@ export class BolinCamera {
 		if (systemCapabilities.status === 'fulfilled' && systemCapabilities.value) {
 			capabilities.systemCapabilities = systemCapabilities.value
 		}
+		this.rollRange = null
 		if (ptzfCapabilities.status === 'fulfilled' && ptzfCapabilities.value) {
-			capabilities.ptzfCapabilities = ptzfCapabilities.value
+			capabilities.ptzfCapabilities = this.extractObjectNames(ptzfCapabilities.value)
+			this.rollRange = parseRangeCapability(findCapability(ptzfCapabilities.value, 'RollPosition'))
 		}
 		if (imageResponse.status === 'fulfilled' && imageResponse.value) {
 			capabilities.imageCapabilities = imageResponse.value
@@ -1714,12 +1703,23 @@ export class BolinCamera {
 				this.buildShutterSpeedMap(imageContent)
 				this.buildIrisMap(imageContent)
 				this.tallyModeChoicesFromImageCaps = getTallyModeCapabilityChoices(imageContent)
+				this.imageEnumChoices = {
+					gammaMode: parseEnumCapabilityChoices(getNestedCapability(imageContent, 'GammaInfo', 'Mode')),
+					exposureMode: parseEnumCapabilityChoices(getNestedCapability(imageContent, 'ExposureInfo', 'Mode')),
+					nearLimit: parseEnumCapabilityChoices(getNestedCapability(imageContent, 'LensInfo', 'NearLimit')),
+					pictureNDFilter: parseEnumCapabilityChoices(getNestedCapability(imageContent, 'PictureInfo', 'NDFilter')),
+				}
+				this.gammaLevelIsEnum = getNestedCapability(imageContent, 'GammaInfo', 'Level')?.Type === 'enum'
 			} catch (error) {
 				this.self.log('debug', `Failed to get image capabilities content: ${this.getErrorMessage(error)}`)
 				this.tallyModeChoicesFromImageCaps = null
+				this.imageEnumChoices = { gammaMode: null, exposureMode: null, nearLimit: null, pictureNDFilter: null }
+				this.gammaLevelIsEnum = false
 			}
 		} else {
 			this.tallyModeChoicesFromImageCaps = null
+			this.imageEnumChoices = { gammaMode: null, exposureMode: null, nearLimit: null, pictureNDFilter: null }
+			this.gammaLevelIsEnum = false
 		}
 		if (avStreamCapabilities.status === 'fulfilled' && avStreamCapabilities.value) {
 			capabilities.avStreamCapabilities = avStreamCapabilities.value

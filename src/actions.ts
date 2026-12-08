@@ -1,7 +1,9 @@
 import type { BolinModuleInstance } from './main.js'
+import { getExposureModeChoices } from './constants.js'
 import { updateSpeedVariables } from './variables.js'
 import type {
 	CapabilityDataValue,
+	ExuNDFilter,
 	ZoomCommand,
 	FocusCommand,
 	PTMoveCommand,
@@ -9,7 +11,6 @@ import type {
 	MenuAction,
 	WhiteBalanceInfo,
 	PictureInfo,
-	GammaInfo,
 	ExposureInfo,
 	OverlayInfo,
 	RTSPInfo,
@@ -34,6 +35,7 @@ import {
 	sortShutterSpeedChoices,
 	getAdjacentShutterSpeedValue,
 	convertIrisRangeToMap,
+	ndFilterChoices,
 } from './utils.js'
 
 /**
@@ -605,7 +607,9 @@ export function UpdateActions(self: BolinModuleInstance): void {
 					'PTZ - Set Roll Position',
 					() => self.camera?.getState().rollInfo?.RollPosition ?? 0,
 					async (value) => {
-						value = Math.max(-15, Math.min(15, value))
+						// Older models don't report a roll range; ±15 was their fixed limit
+						const { min, max } = self.camera?.getRollRange() ?? { min: -15, max: 15 }
+						value = Math.max(min, Math.min(max, value))
 						await self.camera?.setRollPosition({ RollPosition: value })
 					},
 					0,
@@ -1025,55 +1029,6 @@ export function UpdateActions(self: BolinModuleInstance): void {
 		},
 
 		{
-			capabilities: [],
-			createActions: () => {
-				createToggleAction(
-					'teleconverter',
-					'Lens - Teleconverter',
-					() => self.camera?.getState().exuOSDInfo?.lens['tele-convert-mode'] ?? false,
-					async (value) => {
-						await self.camera!.setTeleconverter(value)
-					},
-					'Enable or disable teleconverter',
-				)
-
-				createToggleAction(
-					'dc12vOutput',
-					'System - DC 12V Output',
-					() => self.camera?.getState().exuOSDInfo?.system?.['dc-12v-out'] ?? false,
-					async (value) => {
-						await self.camera!.setDC12VOutput(value)
-					},
-					'Enable or disable DC 12V Output',
-				)
-
-				actions['ndFilter'] = {
-					name: 'Picture - ND Filter',
-					options: [
-						{
-							type: 'dropdown',
-							label: 'ND Filter',
-							id: 'mode',
-							choices: [
-								{ label: 'OFF', id: 'OFF' },
-								{ label: '1/4', id: '1/4' },
-								{ label: '1/16', id: '1/16' },
-								{ label: '1/64', id: '1/64' },
-							],
-							default: 'OFF',
-						},
-					],
-					callback: async (event) => {
-						if (!self.camera) return
-
-						const mode = event.options.mode as 'OFF' | '1/4' | '1/16' | '1/64'
-						await self.camera.setNDFilter(mode)
-					},
-				}
-			},
-		},
-
-		{
 			capabilities: ['PositionLimitations'],
 			createActions: () => {
 				actions['setPositionLimits'] = {
@@ -1402,6 +1357,53 @@ export function UpdateActions(self: BolinModuleInstance): void {
 					'Mirror the image horizontally',
 				)
 
+				if (hasCapability('PictureInfo.WDR')) {
+					createToggleAction(
+						'pictureWdr',
+						'Picture - WDR',
+						() => self.camera?.getState().pictureInfo?.WDR,
+						async (value) => {
+							await self.camera!.setPictureInfo({ WDR: value })
+						},
+						'Enable or disable wide dynamic range',
+					)
+				}
+
+				if (hasCapability('PictureInfo.Bright')) {
+					createValueAction(
+						'pictureBright',
+						'Picture - Bright',
+						() => self.camera?.getState().pictureInfo?.Bright,
+						async (value) => {
+							await self.camera!.setPictureInfo({ Bright: value })
+						},
+						50,
+						1,
+						'Set the picture brightness level',
+					)
+				}
+
+				const pictureNdFilterChoices = self.camera?.getPictureNDFilterChoices()
+				if (pictureNdFilterChoices) {
+					actions['pictureNdFilter'] = {
+						name: 'Picture - ND Filter',
+						options: [
+							{
+								type: 'dropdown',
+								label: 'ND Filter',
+								choices: pictureNdFilterChoices,
+								default: pictureNdFilterChoices[0].id,
+								id: 'mode',
+							},
+						],
+						description: 'Set the ND filter',
+						callback: async (action) => {
+							if (!self.camera) return
+							await self.camera.setPictureInfo({ NDFilter: action.options.mode as number })
+						},
+					}
+				}
+
 				createToggleAction(
 					'hlcMode',
 					'Picture - HLC Mode',
@@ -1673,61 +1675,89 @@ export function UpdateActions(self: BolinModuleInstance): void {
 		{
 			capabilities: ['GammaInfo'],
 			createActions: () => {
-				createToggleAction(
-					'wdr',
-					'Gamma - WDR',
-					() => self.camera?.getState().gammaInfo?.WDR,
-					async (value) => {
-						await self.camera!.setGammaInfo({ WDR: value })
-					},
-					'Enable or disable wide dynamic range',
-				)
-				actions['gammaLevel'] = {
-					name: 'Gamma - Level',
-					options: [
-						{
-							type: 'dropdown',
-							label: 'Level',
-							choices: [
-								{ label: 'Default', id: 0 },
-								{ label: '0.45', id: 1 },
-								{ label: '0.50', id: 2 },
-								{ label: '0.55', id: 3 },
-								{ label: '0.63', id: 4 },
-							],
-							default: 0,
-							id: 'level',
+				if (hasCapability('GammaInfo.WDR')) {
+					createToggleAction(
+						'wdr',
+						'Gamma - WDR',
+						() => self.camera?.getState().gammaInfo?.WDR,
+						async (value) => {
+							await self.camera!.setGammaInfo({ WDR: value })
 						},
-					],
-					description: 'Set the gamma level',
-					callback: async (action) => {
-						if (!self.camera) return
-						const levelNumber = action.options.level as number
-						await self.camera.setGammaInfo({ Level: levelNumber } as unknown as Partial<GammaInfo>)
-					},
+						'Enable or disable wide dynamic range',
+					)
 				}
-				createValueAction(
-					'gammaBright',
-					'Gamma - Bright',
-					() => self.camera?.getState().gammaInfo?.Bright,
-					async (value) => {
-						await self.camera!.setGammaInfo({ Bright: value })
-					},
-					50,
-					1,
-					'Set the gamma brightness level',
-				)
-				createValueAction(
-					'wdrLevel',
-					'Gamma - WDR Level',
-					() => self.camera?.getState().gammaInfo?.WDRLevel,
-					async (value) => {
-						await self.camera!.setGammaInfo({ WDRLevel: value })
-					},
-					50,
-					1,
-					'Set the wide dynamic range level',
-				)
+				if (!capabilitiesLoaded || self.camera?.getGammaLevelIsEnum()) {
+					actions['gammaLevel'] = {
+						name: 'Gamma - Level',
+						options: [
+							{
+								type: 'dropdown',
+								label: 'Level',
+								choices: [
+									{ label: 'Default', id: 0 },
+									{ label: '0.45', id: 1 },
+									{ label: '0.50', id: 2 },
+									{ label: '0.55', id: 3 },
+									{ label: '0.63', id: 4 },
+								],
+								default: 0,
+								id: 'level',
+							},
+						],
+						description: 'Set the gamma level',
+						callback: async (action) => {
+							if (!self.camera) return
+							const levelNumber = action.options.level as number
+							await self.camera.setGammaInfo({ Level: levelNumber })
+						},
+					}
+				}
+				const gammaModeChoices = self.camera?.getGammaModeChoices()
+				if (gammaModeChoices) {
+					actions['gammaMode'] = {
+						name: 'Gamma - Mode',
+						options: [
+							{
+								type: 'dropdown',
+								label: 'Mode',
+								choices: gammaModeChoices,
+								default: gammaModeChoices[0].id,
+								id: 'mode',
+							},
+						],
+						description: 'Set the gamma curve',
+						callback: async (action) => {
+							if (!self.camera) return
+							await self.camera.setGammaInfo({ Mode: action.options.mode as number })
+						},
+					}
+				}
+				if (hasCapability('GammaInfo.Bright')) {
+					createValueAction(
+						'gammaBright',
+						'Gamma - Bright',
+						() => self.camera?.getState().gammaInfo?.Bright,
+						async (value) => {
+							await self.camera!.setGammaInfo({ Bright: value })
+						},
+						50,
+						1,
+						'Set the gamma brightness level',
+					)
+				}
+				if (hasCapability('GammaInfo.WDRLevel')) {
+					createValueAction(
+						'wdrLevel',
+						'Gamma - WDR Level',
+						() => self.camera?.getState().gammaInfo?.WDRLevel,
+						async (value) => {
+							await self.camera!.setGammaInfo({ WDRLevel: value })
+						},
+						50,
+						1,
+						'Set the wide dynamic range level',
+					)
+				}
 			},
 		},
 		{
@@ -1776,27 +1806,25 @@ export function UpdateActions(self: BolinModuleInstance): void {
 					'Enable or disable smart exposure',
 				)
 
-				actions['exposureMode'] = {
-					name: 'Exposure - Mode',
-					options: [
-						{
-							type: 'dropdown',
-							label: 'Mode',
-							choices: [
-								{ label: 'Auto', id: 0 },
-								{ label: 'Manual', id: 1 },
-								{ label: 'ShutterPri', id: 2 },
-								{ label: 'IrisPri', id: 3 },
-							],
-							default: 0,
-							id: 'mode',
+				const exposureModeChoices = self.camera?.getExposureModeChoices() ?? getExposureModeChoices(null)
+				if (exposureModeChoices.length > 0) {
+					actions['exposureMode'] = {
+						name: 'Exposure - Mode',
+						options: [
+							{
+								type: 'dropdown',
+								label: 'Mode',
+								choices: exposureModeChoices,
+								default: exposureModeChoices[0].id,
+								id: 'mode',
+							},
+						],
+						description: 'Set the exposure mode',
+						callback: async (action) => {
+							if (!self.camera) return
+							await self.camera.setExposureInfo({ Mode: action.options.mode } as Partial<ExposureInfo>)
 						},
-					],
-					description: 'Set the exposure mode',
-					callback: async (action) => {
-						if (!self.camera) return
-						await self.camera.setExposureInfo({ Mode: action.options.mode } as Partial<ExposureInfo>)
-					},
+					}
 				}
 				// Shutter Speed action - uses dynamic map from capabilities
 
@@ -3003,6 +3031,46 @@ export function UpdateActions(self: BolinModuleInstance): void {
 			mapping.capabilities.some((cap) => hasCapability(cap))
 		) {
 			mapping.createActions()
+		}
+	}
+
+	// EXU outdoor unit actions — only shown when camera is confirmed EXU model
+	if (self.camera?.getIsEXUModel()) {
+		createToggleAction(
+			'teleconverter',
+			'Outdoor - Teleconverter',
+			() => self.camera?.getState().exuOSDInfo?.lens?.['tele-convert-mode'] ?? false,
+			async (value) => {
+				await self.camera?.setTeleconverter(value)
+			},
+			'Enable or disable teleconverter',
+		)
+
+		createToggleAction(
+			'dc12vOutput',
+			'Outdoor - DC 12V Output',
+			() => self.camera?.getState().exuOSDInfo?.system?.['dc-12v-out'] ?? false,
+			async (value) => {
+				await self.camera?.setDC12VOutput(value)
+			},
+			'Enable or disable DC 12V Output',
+		)
+
+		actions['ndFilter'] = {
+			name: 'Outdoor - ND Filter',
+			options: [
+				{
+					type: 'dropdown',
+					label: 'ND Filter',
+					id: 'mode',
+					choices: ndFilterChoices,
+					default: 'OFF',
+				},
+			],
+			callback: async (event) => {
+				if (!self.camera) return
+				await self.camera.setNDFilter(event.options.mode as ExuNDFilter)
+			},
 		}
 	}
 

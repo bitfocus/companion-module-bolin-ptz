@@ -1,4 +1,5 @@
 import type { BolinModuleInstance } from './main.js'
+import { getExposureModeChoices } from './constants.js'
 import type { PictureInfo } from './types.js'
 import type { CompanionFeedbackBooleanEvent } from '@companion-module/base'
 import { CompanionFeedbackDefinitions } from '@companion-module/base'
@@ -8,6 +9,7 @@ import {
 	sortShutterSpeedChoices,
 	convertIrisRangeToMap,
 	convertIrisValueToFStop,
+	ndFilterChoices,
 } from './utils.js'
 
 export function UpdateFeedbacks(self: BolinModuleInstance): void {
@@ -103,32 +105,30 @@ export function UpdateFeedbacks(self: BolinModuleInstance): void {
 					return self.camera?.getState().exposureInfo?.SmartExposure ?? false
 				})
 
-				feedbacks['exposureMode'] = {
-					name: 'Exposure - Mode',
-					description: 'Exposure mode matches selected mode',
-					type: 'boolean',
-					defaultStyle: {
-						bgcolor: 0x009900,
-					},
-					options: [
-						{
-							type: 'dropdown',
-							label: 'Mode',
-							id: 'mode',
-							choices: [
-								{ label: 'Auto', id: 'Auto' },
-								{ label: 'Manual', id: 'Manual' },
-								{ label: 'ShutterPri', id: 'ShutterPri' },
-								{ label: 'IrisPri', id: 'IrisPri' },
-							],
-							default: 'Auto',
+				const exposureModeChoices = self.camera?.getExposureModeChoices() ?? getExposureModeChoices(null)
+				if (exposureModeChoices.length > 0) {
+					feedbacks['exposureMode'] = {
+						name: 'Exposure - Mode',
+						description: 'Exposure mode matches selected mode',
+						type: 'boolean',
+						defaultStyle: {
+							bgcolor: 0x009900,
 						},
-					],
-					callback: (event) => {
-						const currentMode = self.camera?.getState().exposureInfo?.Mode ?? 'Auto'
-						const selectedMode = event.options.mode as string
-						return currentMode === selectedMode
-					},
+						options: [
+							{
+								type: 'dropdown',
+								label: 'Mode',
+								id: 'mode',
+								choices: exposureModeChoices.map((mode) => ({ label: mode.label, id: mode.label })),
+								default: exposureModeChoices[0].label,
+							},
+						],
+						callback: (event) => {
+							const currentMode = self.camera?.getState().exposureInfo?.Mode ?? 'Auto'
+							const selectedMode = event.options.mode as string
+							return currentMode === selectedMode
+						},
+					}
 				}
 
 				// Shutter Speed feedback - uses dynamic map from capabilities
@@ -331,6 +331,46 @@ export function UpdateFeedbacks(self: BolinModuleInstance): void {
 					return self.camera?.getState().pictureInfo?.Mirror ?? false
 				})
 
+				if (hasCapability('PictureInfo.WDR')) {
+					createToggleFeedback('pictureWdr', 'Picture - WDR', 'WDR is enabled', () => {
+						return self.camera?.getState().pictureInfo?.WDR ?? false
+					})
+				}
+
+				if (hasCapability('PictureInfo.Bright')) {
+					createValueFeedback(
+						'pictureBright',
+						'Picture - Bright',
+						'Picture brightness matches selected value',
+						50,
+						() => self.camera?.getState().pictureInfo?.Bright ?? 0,
+					)
+				}
+
+				const pictureNdFilterChoices = self.camera?.getPictureNDFilterChoices()
+				if (pictureNdFilterChoices) {
+					feedbacks['pictureNdFilter'] = {
+						name: 'Picture - ND Filter',
+						description: 'ND filter matches selected value',
+						type: 'boolean',
+						defaultStyle: {
+							bgcolor: 0x009900,
+						},
+						options: [
+							{
+								type: 'dropdown',
+								label: 'ND Filter',
+								id: 'mode',
+								choices: pictureNdFilterChoices,
+								default: pictureNdFilterChoices[0].id,
+							},
+						],
+						callback: (feedback: CompanionFeedbackBooleanEvent) => {
+							return self.camera?.getState().pictureInfo?.NDFilter === feedback.options.mode
+						},
+					}
+				}
+
 				createToggleFeedback('hlcMode', 'Picture - HLC Mode', 'HLC mode is enabled', () => {
 					return self.camera?.getState().pictureInfo?.HLCMode ?? false
 				})
@@ -518,47 +558,6 @@ export function UpdateFeedbacks(self: BolinModuleInstance): void {
 					return self.camera?.getState().lensInfo?.DigitalZoom ?? false
 				})
 
-				createToggleFeedback(
-					'teleconverter',
-					'Lens - Teleconverter',
-					'Teleconverter is enabled',
-					() => self.camera?.getState().exuOSDInfo?.lens?.['tele-convert-mode'] ?? false,
-				)
-
-				createToggleFeedback(
-					'dc12vOutput',
-					'EXU – DC12V Output',
-					'DC12V Output is enabled',
-					() => self.camera?.getState().exuOSDInfo?.system?.['dc-12v-out'] ?? false,
-				)
-
-				feedbacks['ndFilter'] = {
-					name: 'Picture - ND Filter',
-					description: 'ND Filter matches selected value',
-					type: 'boolean',
-					defaultStyle: {
-						bgcolor: 0x009900,
-					},
-					options: [
-						{
-							type: 'dropdown',
-							label: 'ND Filter',
-							id: 'mode',
-							choices: [
-								{ label: 'OFF', id: 'OFF' },
-								{ label: '1/4', id: '1/4' },
-								{ label: '1/16', id: '1/16' },
-								{ label: '1/64', id: '1/64' },
-							],
-							default: 'OFF',
-						},
-					],
-					callback: (feedback: CompanionFeedbackBooleanEvent) => {
-						const selected = feedback.options.mode as string
-						return self.camera?.getState().exuOSDInfo?.picture?.['nd-filter'] === selected
-					},
-				}
-
 				createToggleFeedback('zoomRatioOSD', 'Lens - Zoom Ratio OSD', 'Zoom ratio OSD is enabled', () => {
 					return self.camera?.getState().lensInfo?.ZoomRatioOSD ?? false
 				})
@@ -604,60 +603,92 @@ export function UpdateFeedbacks(self: BolinModuleInstance): void {
 		{
 			capabilities: ['GammaInfo'],
 			createFeedbacks: () => {
-				createToggleFeedback('wdr', 'Gamma - WDR', 'WDR is enabled', () => {
-					return self.camera?.getState().gammaInfo?.WDR ?? false
-				})
-				feedbacks['gammaLevel'] = {
-					name: 'Gamma - Level',
-					description: 'Gamma level matches selected value',
-					type: 'boolean',
-					defaultStyle: {
-						bgcolor: 0x009900,
-					},
-					options: [
-						{
-							type: 'dropdown',
-							label: 'Level',
-							id: 'level',
-							choices: [
-								{ label: 'Default', id: 0 },
-								{ label: '0.45', id: 1 },
-								{ label: '0.50', id: 2 },
-								{ label: '0.55', id: 3 },
-								{ label: '0.63', id: 4 },
-							],
-							default: 0,
-						},
-					],
-					callback: (feedback: CompanionFeedbackBooleanEvent) => {
-						const levelNumber = feedback.options.level as number
-						const currentLevel = self.camera?.getState().gammaInfo?.Level
-						// Convert current level string to number for comparison
-						const levelMap: Record<string, number> = {
-							Default: 0,
-							'0.45': 1,
-							'0.50': 2,
-							'0.55': 3,
-							'0.63': 4,
-						}
-						const currentLevelNumber = typeof currentLevel === 'string' ? (levelMap[currentLevel] ?? -1) : currentLevel
-						return currentLevelNumber === levelNumber
-					},
+				if (hasCapability('GammaInfo.WDR')) {
+					createToggleFeedback('wdr', 'Gamma - WDR', 'WDR is enabled', () => {
+						return self.camera?.getState().gammaInfo?.WDR ?? false
+					})
 				}
-				createValueFeedback(
-					'gammaBright',
-					'Gamma - Bright',
-					'Gamma brightness matches selected value',
-					50,
-					() => self.camera?.getState().gammaInfo?.Bright ?? 0,
-				)
-				createValueFeedback(
-					'wdrLevel',
-					'Gamma - WDR Level',
-					'WDR level matches selected value',
-					50,
-					() => self.camera?.getState().gammaInfo?.WDRLevel ?? 0,
-				)
+				if (!capabilitiesLoaded || self.camera?.getGammaLevelIsEnum()) {
+					feedbacks['gammaLevel'] = {
+						name: 'Gamma - Level',
+						description: 'Gamma level matches selected value',
+						type: 'boolean',
+						defaultStyle: {
+							bgcolor: 0x009900,
+						},
+						options: [
+							{
+								type: 'dropdown',
+								label: 'Level',
+								id: 'level',
+								choices: [
+									{ label: 'Default', id: 0 },
+									{ label: '0.45', id: 1 },
+									{ label: '0.50', id: 2 },
+									{ label: '0.55', id: 3 },
+									{ label: '0.63', id: 4 },
+								],
+								default: 0,
+							},
+						],
+						callback: (feedback: CompanionFeedbackBooleanEvent) => {
+							const levelNumber = feedback.options.level as number
+							const currentLevel = self.camera?.getState().gammaInfo?.Level
+							// Convert current level string to number for comparison
+							const levelMap: Record<string, number> = {
+								Default: 0,
+								'0.45': 1,
+								'0.50': 2,
+								'0.55': 3,
+								'0.63': 4,
+							}
+							const currentLevelNumber =
+								typeof currentLevel === 'string' ? (levelMap[currentLevel] ?? -1) : currentLevel
+							return currentLevelNumber === levelNumber
+						},
+					}
+				}
+				const gammaModeChoices = self.camera?.getGammaModeChoices()
+				if (gammaModeChoices) {
+					feedbacks['gammaMode'] = {
+						name: 'Gamma - Mode',
+						description: 'Gamma mode matches selected value',
+						type: 'boolean',
+						defaultStyle: {
+							bgcolor: 0x009900,
+						},
+						options: [
+							{
+								type: 'dropdown',
+								label: 'Mode',
+								id: 'mode',
+								choices: gammaModeChoices,
+								default: gammaModeChoices[0].id,
+							},
+						],
+						callback: (feedback: CompanionFeedbackBooleanEvent) => {
+							return self.camera?.getState().gammaInfo?.Mode === feedback.options.mode
+						},
+					}
+				}
+				if (hasCapability('GammaInfo.Bright')) {
+					createValueFeedback(
+						'gammaBright',
+						'Gamma - Bright',
+						'Gamma brightness matches selected value',
+						50,
+						() => self.camera?.getState().gammaInfo?.Bright ?? 0,
+					)
+				}
+				if (hasCapability('GammaInfo.WDRLevel')) {
+					createValueFeedback(
+						'wdrLevel',
+						'Gamma - WDR Level',
+						'WDR level matches selected value',
+						50,
+						() => self.camera?.getState().gammaInfo?.WDRLevel ?? 0,
+					)
+				}
 			},
 		},
 		{
@@ -1056,6 +1087,32 @@ export function UpdateFeedbacks(self: BolinModuleInstance): void {
 		createToggleFeedback('exuLaser', 'Outdoor - Laser Active', 'Laser illuminator is currently on', () => {
 			return self.camera?.getState().exuInfo?.laser ?? false
 		})
+		createToggleFeedback('dc12vOutput', 'Outdoor - DC 12V Output', 'DC 12V output is enabled', () => {
+			return self.camera?.getState().exuOSDInfo?.system?.['dc-12v-out'] ?? false
+		})
+		createToggleFeedback('teleconverter', 'Outdoor - Teleconverter', 'Teleconverter is enabled', () => {
+			return self.camera?.getState().exuOSDInfo?.lens?.['tele-convert-mode'] ?? false
+		})
+		feedbacks['ndFilter'] = {
+			name: 'Outdoor - ND Filter',
+			description: 'ND filter matches selected value',
+			type: 'boolean',
+			defaultStyle: {
+				bgcolor: 0x009900,
+			},
+			options: [
+				{
+					type: 'dropdown',
+					label: 'ND Filter',
+					id: 'mode',
+					choices: ndFilterChoices,
+					default: 'OFF',
+				},
+			],
+			callback: (feedback: CompanionFeedbackBooleanEvent) => {
+				return self.camera?.getState().exuOSDInfo?.picture?.['nd-filter'] === feedback.options.mode
+			},
+		}
 	}
 
 	self.setFeedbackDefinitions(feedbacks)
