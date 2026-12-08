@@ -1,0 +1,644 @@
+{
+	"GetAVStreamCapabilities": {
+		"EncodeInfo": {
+			"Channel": { "Type": "enum", "Readonly": false, "Description": "Encoder Channel" },
+			"LowLatency": {
+				"Enable": { "Type": "bool", "Readonly": false, "Description": "LowLatency Enable" }
+			},
+			"Details": [
+				{
+					"Enable": { "Type": "bool", "Readonly": true, "Description": "Channel Trigger" },
+					"StreamType": { "Type": "enum", "Readonly": false, "Description": "StreamType" },
+					"FieldType": { "Type": "enum", "Readonly": true, "Description": "FieldType" },
+					"VideoCompression": { "Type": "enum", "Readonly": false, "Description": "VideoCompression" },
+					"Resolution": { "Type": "enum", "Readonly": false, "Description": "Resolution" },
+					"FrameRate": { "Type": "range", "Readonly": false, "Description": "FrameRate" },
+					"BPFrameType": { "Type": "enum", "Readonly": true, "Description": "BPFrameType" },
+					"BitrateType": { "Type": "enum", "Readonly": false, "Description": "BitrateType" },
+					"BitRate": { "Type": "range", "Readonly": false, "Description": "BitRate" },
+					"IFrameInterval": { "Type": "range", "Readonly": false, "Description": "IFrameInterval" }
+				},
+				{
+					"Enable": { "Type": "bool", "Readonly": false, "Description": "Channel Trigger" },
+					"StreamType": { "Type": "enum", "Readonly": false, "Description": "StreamType" },
+					"FieldType": { "Type": "enum", "Readonly": true, "Description": "FieldType" },
+					"VideoCompression": { "Type": "enum", "Readonly": false, "Description": "VideoCompression" },
+					"Resolution": { "Type": "enum", "Readonly": false, "Description": "Resolution" },
+					"FrameRate": { "Type": "range", "Readonly": false, "Description": "FrameRate" },
+					"BPFrameType": { "Type": "enum", "Readonly": true, "Description": "BPFrameType" },
+					"BitrateType": { "Type": "enum", "Readonly": false, "Description": "BitrateType" },
+					"BitRate": { "Type": "range", "Readonly": false, "Description": "BitRate" },
+					"IFrameInterval": { "Type": "range", "Readonly": false, "Description": "IFrameInterval" }
+				}
+			]
+		},
+		"RTSPInfo": {
+			"Channel": { "Type": "enum", "Readonly": false, "Description": "RTSP Channel" },
+			"Enable": { "Type": "bool", "Readonly": false, "Description": "RTSP Stream Enable" },
+			"Port": { "Type": "range", "Readonly": true, "Description": "RTSP Port" },
+			"MaxClientNum": { "Type": "range", "Readonly": false, "Description": "MaxClientNum" },
+			"StreamKey": { "Type": "string", "Readonly": false, "Description": "StreamKey" },
+			"AuthEnable": { "Type": "bool", "Readonly": false, "Description": "Auth Enable" }
+		},
+		"RTMPInfo": {
+			"Channel": { "Type": "enum", "Readonly": false, "Description": "RTMP Stream Channel" },
+			"Enable": { "Type": "bool", "Readonly": false, "Description": "RTMP Stream Enable" },
+			"Port": { "Type": "range", "Readonly": false, "Description": "RTMP Port" },
+			"VideoTagHeader": { "Type": "enum", "Readonly": false, "Description": "VideoTagHeader" },
+			"Url": { "Type": "string", "Readonly": false, "Description": "Url" },
+			"StreamKey": { "Type": "string", "Readonly": false, "Description": "StreamKey" }
+		},
+		"SRTInfo": {
+			"Channel": { "Type": "enum", "Readonly": false, "Description": "SRT Channel Enable" },
+			"Enable": { "Type": "bool", "Readonly": false, "Description": "SRT Stream  Enable" },
+			"Mode": {
+				"Type": "enum",
+				"Readonly": false,
+				"Description": "SRT Mode",
+				"Data": [
+					{ "Value": 1, "Description": "caller" },
+					{ "Value": 2, "Description": "listener" }
+				]
+			},
+			"IPAddress": { "Type": "string", "Readonly": false, "Description": "SRT IPAddress" },
+			"Port": { "Type": "range", "Readonly": false, "Description": "SRT Port" },
+			"StreamID": { "Type": "string", "Readonly": false, "Description": "Stream ID" },
+			"Latency": { "Type": "range", "Readonly": false, "Description": "Latency" },
+			"OverheadBandwidth": { "Type": "range", "Readonly": false, "Description": "OverheadBandwidth" },
+			"Encryption": { "Type": "enum", "Readonly": false, "Description": "Encryption" },
+			"Passphrase": { "Type": "string", "Readonly": false, "Description": "Passphrase" }
+		},
+		"AVOverUDPInfo": {
+			"Channel": { "Type": "enum", "Readonly": false, "Description": "UDP Stream Channel" },
+			"Enable": { "Type": "bool", "Readonly": false, "Description": "UDP Stream Enable" },
+			"Port": { "Type": "range", "Readonly": false, "Description": "UDP Stream Port" },
+			"Address": { "Type": "string", "Readonly": false, "Description": "UDP Stream Address Range" }
+		},
+		"AVOverRTPInfo": {
+			"Channel": { "Type": "enum", "Readonly": false, "Description": "RTP Stream Channel" },
+			"Enable": { "Type": "bool", "Readonly": false, "Description": "RTP Stream Enable" },
+			"Port": { "Type": "range", "Readonly": false, "Description": "RTP Stream Port" },
+			"Address": { "Type": "string", "Readonly": false, "Description": "RTP Stream Address Range" }
+		},
+		"AudioInfo": {
+			"Enable": { "Type": "bool", "Readonly": false, "Description": "Audio Enable" },
+			"Type": { "Type": "enum", "Readonly": false, "Description": "Audio Type" },
+			"Compression": { "Type": "enum", "Readonly": false, "Description": "Compression" },
+			"BitRate": { "Type": "enum", "Readonly": false, "Description": "BitRate" },
+			"SamplingRate": { "Type": "enum", "Readonly": false, "Description": "SamplingRate" },
+			"PhantomPower": { "Type": "bool", "Readonly": false, "Description": "PhantomPower Enable" },
+			"ChannelNumber": { "Type": "range", "Readonly": true, "Description": "ChannelNumber" },
+			"Volume": { "Type": "range", "Readonly": false, "Description": "Volume", "Data": { "Min": 0, "Max": 39 } }
+		}
+	},
+	"GetEncodeCapabilities": {
+		"EncodeInfo": {
+			"Channel": { "Type": "enum", "Readonly": false, "Description": "Encoder Channel" },
+			"LowLatency": {
+				"Enable": { "Type": "bool", "Readonly": false, "Description": "LowLatency Enable" }
+			},
+			"Details": [
+				{
+					"Enable": { "Type": "bool", "Readonly": true, "Description": "Channel Trigger" },
+					"StreamType": { "Type": "enum", "Readonly": true, "Description": "StreamType" },
+					"FieldType": { "Type": "enum", "Readonly": true, "Description": "FieldType" },
+					"VideoCompression": { "Type": "enum", "Readonly": false, "Description": "VideoCompression" },
+					"Resolution": { "Type": "enum", "Readonly": false, "Description": "Resolution" },
+					"FrameRate": { "Type": "range", "Readonly": false, "Description": "FrameRate" },
+					"BPFrameType": { "Type": "enum", "Readonly": true, "Description": "BPFrameType" },
+					"BitrateType": { "Type": "enum", "Readonly": true, "Description": "BitrateType" },
+					"BitRate": { "Type": "range", "Readonly": false, "Description": "BitRate" },
+					"IFrameInterval": { "Type": "range", "Readonly": true, "Description": "IFrameInterval" }
+				},
+				{
+					"Enable": { "Type": "bool", "Readonly": true, "Description": "Channel Trigger" },
+					"StreamType": { "Type": "enum", "Readonly": true, "Description": "StreamType" },
+					"FieldType": { "Type": "enum", "Readonly": true, "Description": "FieldType" },
+					"VideoCompression": { "Type": "enum", "Readonly": false, "Description": "VideoCompression" },
+					"Resolution": { "Type": "enum", "Readonly": false, "Description": "Resolution" },
+					"FrameRate": { "Type": "range", "Readonly": false, "Description": "FrameRate" },
+					"BPFrameType": { "Type": "enum", "Readonly": true, "Description": "BPFrameType" },
+					"BitrateType": { "Type": "enum", "Readonly": true, "Description": "BitrateType" },
+					"BitRate": { "Type": "range", "Readonly": false, "Description": "BitRate" },
+					"IFrameInterval": { "Type": "range", "Readonly": true, "Description": "IFrameInterval" }
+				}
+			]
+		}
+	},
+	"GetGeneralCapabilities": {
+		"OverlayInfo": {
+			"Channel": {
+				"Type": "range",
+				"Readonly": false,
+				"Description": "Channel No.,Channel No.5 is fixed as logo overlay channel, Channel No.8 is fixed as date overlay channel, other channels are text overlay channel."
+			},
+			"Type": { "Type": "enum", "Readonly": false, "Description": "Overlay Type" },
+			"Enable": { "Type": "bool", "Readonly": false, "Description": "Overlay Enable" },
+			"Text": { "Type": "string", "Readonly": false, "Description": "Contents of the overlay text" },
+			"PosX": { "Type": "range", "Readonly": false, "Description": "Upper left corner x-coordinate" },
+			"PosY": { "Type": "range", "Readonly": false, "Description": "Upper right corner x-coordinate" },
+			"Transparency": { "Type": "range", "Readonly": false, "Description": "Logo opacity adjustment" },
+			"Color": { "Type": "string", "Readonly": false, "Description": "Color" },
+			"TranslateH": { "Type": "range", "Readonly": false, "Description": "Horizontal translation of pixel points" },
+			"TranslateV": { "Type": "range", "Readonly": false, "Description": "Vertical translation of pixel points" }
+		},
+		"VideoOutputInfo": {
+			"SystemFormat": {
+				"Type": "string",
+				"Readonly": false,
+				"Description": "SystemFormat",
+				"Data": [
+					{ "Value": "1920x1080P60", "Description": "1920x1080P60" },
+					{ "Value": "1920x1080P59.94", "Description": "1920x1080P59.94" },
+					{ "Value": "1920x1080P50", "Description": "1920x1080P50" },
+					{ "Value": "1920x1080P24", "Description": "1920x1080P24" },
+					{ "Value": "1920x1080P23.98", "Description": "1920x1080P23.98" }
+				]
+			},
+			"HDMIResolution": {
+				"Type": "string",
+				"Readonly": false,
+				"Description": "HDMIResolution",
+				"Data": [{ "Value": "1920x1080P24", "Description": "1920x1080P24" }]
+			},
+			"SDIResolution": {
+				"Type": "string",
+				"Readonly": false,
+				"Description": "SDIResolution",
+				"Data": [{ "Value": "1920x1080P24", "Description": "1920x1080P24" }]
+			},
+			"HDMIColorSpace": { "Type": "enum", "Readonly": false, "Description": "HDMIColorSpace" },
+			"HDMIBitDepth": { "Type": "enum", "Readonly": false, "Description": "HDMIBitDepth" },
+			"SDIColorSpace": { "Type": "enum", "Readonly": true, "Description": "SDIColorSpace" },
+			"SDIBitDepth": { "Type": "enum", "Readonly": true, "Description": "SDIBitDepth" }
+		},
+		"UploadLogoFile": {
+			"Type": "file",
+			"Readonly": false,
+			"Description": "UploadLogoFile",
+			"Size": "The size of the logo image is within the range of 32KB to 1MB.",
+			"BitDepth": "The logo image must be in 32-bit depth.",
+			"Format": "The logo image format is PNG format and it has an Alpha channel.",
+			"Pixel": "The width of the pixel of this logo image should not exceed 1920"
+		}
+	},
+	"GetImageCapabilities": {
+		"ExposureInfo": {
+			"Mode": {
+				"Type": "enum",
+				"Readonly": false,
+				"Description": "ExposureMode",
+				"Data": [
+					{ "Value": 0, "Description": "Auto" },
+					{ "Value": 1, "Description": "Manual" },
+					{ "Value": 2, "Description": "ShutterPri" },
+					{ "Value": 3, "Description": "IrisPri" }
+				]
+			},
+			"SlowShutter": { "Type": "bool", "Readonly": false, "Description": "SlowShutter" },
+			"SlowShutterLimit": { "Type": "enum", "Readonly": false, "Description": "SlowShutterLimit" },
+			"GainLimit": {
+				"Type": "enum",
+				"Readonly": false,
+				"Description": "GainLimit,The high sensitivity open state is limited to 10.7dB 14.3dB 17.9dB 21.4dB 25.0dB 28.6dB 32.1dB 35.7dB 39.3dB 42.9dB 46.4dB 50.0dB;The closure status is limited to 15.0dB 20.0dB 25.0dB 30.0dB 35.0dB 40.0dB 45.0dB 50.0dB 55.0dB 60.0dB 65.0dB 70.0dB"
+			},
+			"Gain": {
+				"Type": "enum",
+				"Readonly": true,
+				"Description": "Gain High sensitivity off state is limited to 0dB 3.6dB 7.1dB 10.7dB 14.3dB 17.9dB 21.4dB 25.0dB 28.6dB 32.1dB 35.7dB 39.3dB 42.9dB 46.4dB 50.0dB;The high sensitivity open state is limited to 0dB 5.0dB 10.0dB 15.0dB 20.0dB 25.0dB 30.0dB 35.0dB 40.0dB 45.0dB 50.0dB 55.0dB 60.0dB 65.0dB 70.0dB"
+			},
+			"Excomp": { "Type": "bool", "Readonly": false, "Description": "Exposure Compensation" },
+			"BackLight": { "Type": "bool", "Readonly": false, "Description": "BackLight" },
+			"SpotLight": { "Type": "bool", "Readonly": false, "Description": "SpotLight" },
+			"AESpeed": { "Type": "range", "Readonly": false, "Description": "AESpeed" },
+			"ExCompLevel": { "Type": "enum", "Readonly": false, "Description": "ExCompLevel" },
+			"HighSensitivity": { "Type": "bool", "Readonly": false, "Description": "HighSensitivity" },
+			"ShutterSpeed": {
+				"Type": "enum",
+				"Readonly": true,
+				"Description": "ShutterSpeed",
+				"Data": [
+					{ "Value": 0, "Description": "1/1" },
+					{ "Value": 1, "Description": "1/2" },
+					{ "Value": 2, "Description": "1/4" },
+					{ "Value": 3, "Description": "1/8" },
+					{ "Value": 4, "Description": "1/15" },
+					{ "Value": 5, "Description": "1/30" },
+					{ "Value": 6, "Description": "1/60" },
+					{ "Value": 7, "Description": "1/90" },
+					{ "Value": 8, "Description": "1/100" },
+					{ "Value": 9, "Description": "1/125" },
+					{ "Value": 10, "Description": "1/180" },
+					{ "Value": 11, "Description": "1/250" },
+					{ "Value": 12, "Description": "1/350" },
+					{ "Value": 13, "Description": "1/500" },
+					{ "Value": 14, "Description": "1/725" },
+					{ "Value": 15, "Description": "1/1000" },
+					{ "Value": 16, "Description": "1/1500" },
+					{ "Value": 17, "Description": "1/2000" },
+					{ "Value": 18, "Description": "1/3000" },
+					{ "Value": 19, "Description": "1/4000" },
+					{ "Value": 20, "Description": "1/6000" },
+					{ "Value": 21, "Description": "1/10000" }
+				]
+			},
+			"Iris": {
+				"Type": "enum",
+				"Readonly": true,
+				"Description": "Iris",
+				"Data": [
+					{ "Value": 17, "Description": "F1.6" },
+					{ "Value": 16, "Description": "F2.0" },
+					{ "Value": 15, "Description": "F2.4" },
+					{ "Value": 14, "Description": "F2.8" },
+					{ "Value": 13, "Description": "F3.4" },
+					{ "Value": 12, "Description": "F4.0" },
+					{ "Value": 11, "Description": "F4.8" },
+					{ "Value": 10, "Description": "F5.6" },
+					{ "Value": 9, "Description": "F6.8" },
+					{ "Value": 8, "Description": "F8.0" },
+					{ "Value": 7, "Description": "F9.6" },
+					{ "Value": 6, "Description": "F11" },
+					{ "Value": 5, "Description": "F14" }
+				]
+			}
+		},
+		"WhiteBalanceInfo": {
+			"Mode": {
+				"Type": "enum",
+				"Readonly": false,
+				"Description": "WhiteBalance Mode",
+				"Data": [
+					{ "Value": 0, "Description": "Auto" },
+					{ "Value": 1, "Description": "Indoor" },
+					{ "Value": 2, "Description": "Outdoor" },
+					{ "Value": 3, "Description": "OPW" },
+					{ "Value": 4, "Description": "ATW" },
+					{ "Value": 5, "Description": "User" },
+					{ "Value": 6, "Description": "OutdoorAuto" },
+					{ "Value": 7, "Description": "SVLAuto" },
+					{ "Value": 8, "Description": "SVL" },
+					{ "Value": 9, "Description": "SVLOutdoorAuto" }
+				]
+			},
+			"RGain": { "Type": "range", "Readonly": true, "Description": "RGain" },
+			"BGain": { "Type": "range", "Readonly": true, "Description": "BGain" }
+		},
+		"PictureInfo": {
+			"Sharpness": { "Type": "range", "Readonly": false, "Description": "Sharpness" },
+			"2DNR": { "Type": "range", "Readonly": false, "Description": "2DNR" },
+			"3DNR": { "Type": "range", "Readonly": false, "Description": "3DNR" },
+			"Contrast": { "Type": "range", "Readonly": false, "Description": "Contrast" },
+			"Effect": { "Type": "enum", "Readonly": false, "Description": "Effect" },
+			"ColorGain": { "Type": "range", "Readonly": false, "Description": "ColorGain" },
+			"Hue": { "Type": "range", "Readonly": false, "Description": "Hue" },
+			"ChromaSuppress": { "Type": "enum", "Readonly": false, "Description": "ChromaSuppress" },
+			"DefogMode": { "Type": "enum", "Readonly": false, "Description": "DefogMode" },
+			"Scene": { "Type": "enum", "Readonly": false, "Description": "Scene" },
+			"HLCMode": { "Type": "enum", "Readonly": false, "Description": "HLCMode" },
+			"Flip": { "Type": "bool", "Readonly": false, "Description": "Flip" },
+			"Mirror": { "Type": "bool", "Readonly": false, "Description": "Mirror" },
+			"DeFlicker": { "Type": "bool", "Readonly": false, "Description": "DeFlicker" },
+			"MagentaGain": { "Type": "range", "Readonly": false, "Description": "MagentaGain" },
+			"RedGain": { "Type": "range", "Readonly": false, "Description": "RedGain" },
+			"YellowGain": { "Type": "range", "Readonly": false, "Description": "YellowGain" },
+			"GreenGain": { "Type": "range", "Readonly": false, "Description": "GreenGain" },
+			"CyanGain": { "Type": "range", "Readonly": false, "Description": "CyanGain" },
+			"BlueGain": { "Type": "range", "Readonly": false, "Description": "BlueGain" },
+			"MagentaHue": { "Type": "range", "Readonly": false, "Description": "MagentaHue" },
+			"RedHue": { "Type": "range", "Readonly": false, "Description": "RedHue" },
+			"YellowHue": { "Type": "range", "Readonly": false, "Description": "YellowHue" },
+			"GreenHue": { "Type": "range", "Readonly": false, "Description": "GreenHue" },
+			"CyanHue": { "Type": "range", "Readonly": false, "Description": "CyanHue" },
+			"BlueHue": { "Type": "range", "Readonly": false, "Description": "BlueHue" }
+		},
+		"GammaInfo": {
+			"Mode": {
+				"Type": "enum",
+				"Readonly": false,
+				"Description": "GammaInfo",
+				"Data": [
+					{ "Value": 0, "Description": "Standard" },
+					{ "Value": 1, "Description": "Straight" }
+				]
+			},
+			"Offset": { "Type": "range", "Readonly": false, "Description": "Offset" },
+			"VEorWDR": { "Type": "enum", "Readonly": false, "Description": "VE or WDR" },
+			"Bright": { "Type": "range", "Readonly": false, "Description": "Bright Level" },
+			"BrightComp": { "Type": "range", "Readonly": false, "Description": "BrightComp" },
+			"CompLevel": { "Type": "enum", "Readonly": false, "Description": "CompLevel" }
+		},
+		"LensInfo": {
+			"FocusMode": { "Type": "enum", "Readonly": false, "Description": "FocusMode" },
+			"SpotFocus": { "Type": "bool", "Readonly": false, "Description": "SpotFocus" },
+			"AFSensitivity": { "Type": "enum", "Readonly": false, "Description": "AFSensitivity" },
+			"DigitalZoom": { "Type": "bool", "Readonly": false, "Description": "DigitalZoom" },
+			"FocusArea": { "Type": "enum", "Readonly": false, "Description": "FocusArea" },
+			"MFSpeed": { "Type": "range", "Readonly": false, "Description": "MFSpeed" },
+			"Stabilizer": { "Type": "enum", "Readonly": false, "Description": "Stabilizer" },
+			"NearLimit": {
+				"Type": "enum",
+				"Readonly": false,
+				"Description": "NearLimit",
+				"Data": [
+					{ "Value": 1, "Description": "Over" },
+					{ "Value": 2, "Description": "12m" },
+					{ "Value": 3, "Description": "6m" },
+					{ "Value": 4, "Description": "4m" },
+					{ "Value": 5, "Description": "3m" },
+					{ "Value": 6, "Description": "2.4m" },
+					{ "Value": 7, "Description": "2m" },
+					{ "Value": 8, "Description": "1.7m" },
+					{ "Value": 9, "Description": "1.5m" },
+					{ "Value": 10, "Description": "1.3m" },
+					{ "Value": 11, "Description": "1.2m" },
+					{ "Value": 12, "Description": "61cm" },
+					{ "Value": 13, "Description": "33cm" },
+					{ "Value": 14, "Description": "20cm" },
+					{ "Value": 15, "Description": "10cm" }
+				]
+			}
+		},
+		"PanTiltInfo": {
+			"AdaptivePT": { "Type": "bool", "Readonly": false, "Description": "AdaptivePT" },
+			"PanDirection": { "Type": "enum", "Readonly": false, "Description": "PanDirection" },
+			"TiltDirection": { "Type": "enum", "Readonly": false, "Description": "TiltDirection" },
+			"PresetMemory": { "Type": "enum", "Readonly": false, "Description": "PresetMemory" },
+			"PTSpeed": { "Type": "range", "Readonly": false, "Description": "PTSpeed" },
+			"PTSpeedMode": { "Type": "enum", "Readonly": false, "Description": "PTSpeedMode" },
+			"PTCurve": { "Type": "enum", "Readonly": false, "Description": "PTCurve" },
+			"PresetSpeed": { "Type": "range", "Readonly": false, "Description": "PresetSpeed" },
+			"MotionlessPreset": { "Type": "bool", "Readonly": false, "Description": "MotionlessPreset" },
+			"ReloadPreset1": { "Type": "bool", "Readonly": false, "Description": "ReloadPreset1" }
+		},
+		"GenlockInfo": {
+			"HPhase": { "Type": "range", "Readonly": false, "Description": "HPhase" },
+			"GenlockStatus": { "Type": "enum", "Readonly": true, "Description": "GenlockStatus" },
+			"RefSignal": { "Type": "enum", "Readonly": true, "Description": "RefSignal" }
+		},
+		"OSDSystemInfo": {
+			"PelcoID": { "Type": "range", "Readonly": false, "Description": "PelcoID" },
+			"ViscaID": { "Type": "range", "Readonly": false, "Description": "ViscaID" },
+			"IRID": { "Type": "range", "Readonly": false, "Description": "IRID" },
+			"IRReceive": { "Type": "bool", "Readonly": false, "Description": "IRReceive" },
+			"CommType": { "Type": "enum", "Readonly": true, "Description": "CommType" },
+			"BaudRate": { "Type": "enum", "Readonly": false, "Description": "BaudRate" },
+			"DisplayInfo": { "Type": "bool", "Readonly": false, "Description": "DisplayInfo" },
+			"VideoParametersOSD": { "Type": "bool", "Readonly": false, "Description": "VideoParametersOSD" },
+			"ColorSpace": { "Type": "enum", "Readonly": false, "Description": "ColorSpace" },
+			"TallyMode": {
+				"Type": "enum",
+				"Readonly": false,
+				"Description": "TallyMode",
+				"Data": [
+					{ "Value": 0, "Description": "OFF" },
+					{ "Value": 1, "Description": "Outdoor" },
+					{ "Value": 2, "Description": "Indoor" }
+				]
+			}
+		}
+	},
+	"GetLoginCapabilities": {
+		"LoginInfo": {
+			"Username": { "Type": "string", "Readonly": false, "Description": "UserName" },
+			"Salt": { "Type": "string", "Readonly": false, "Description": "A random string of length 32" },
+			"Sign": {
+				"Type": "string",
+				"Readonly": false,
+				"Description": "Sign Generation Method MD5(toUpperCase(sha256(password)+Salt))"
+			}
+		}
+	},
+	"GetNetworkCapabilities": {
+		"NetworkInfo": {
+			"Pattern": { "Type": "enum", "Readonly": false, "Description": "Mode" },
+			"IPVersion": { "Type": "enum", "Readonly": true, "Description": "IPVersion" },
+			"IPAddress": { "Type": "string", "Readonly": false, "Description": "IPAddress" },
+			"SubnetMask": { "Type": "string", "Readonly": false, "Description": "SubnetMask" },
+			"Gateway": { "Type": "string", "Readonly": false, "Description": "Gateway" },
+			"DNS1": { "Type": "string", "Readonly": false, "Description": "DNS1" },
+			"DNS2": { "Type": "string", "Readonly": false, "Description": "DNS2" },
+			"NetMAC": { "Type": "string", "Readonly": true, "Description": "MAC" }
+		},
+		"PortInfo": {
+			"TCPPort": { "Type": "range", "Readonly": true, "Description": "TCP Port" },
+			"UDPPort": { "Type": "range", "Readonly": true, "Description": "UDP Port" },
+			"RTSPPort": { "Type": "range", "Readonly": false, "Description": "RTSP Port" },
+			"ONVIFPort": { "Type": "range", "Readonly": false, "Description": "ONVIF Port" },
+			"VISCAPort": { "Type": "range", "Readonly": false, "Description": "VISCA Port" },
+			"HTTPPort": { "Type": "range", "Readonly": false, "Description": "HTTP Port" }
+		},
+		"FTPInfo": {
+			"Enable": { "Type": "bool", "Readonly": false, "Description": "FTP Enable" },
+			"ServerIP": { "Type": "string", "Readonly": false, "Description": "ServerIP" },
+			"ServerPort": { "Type": "range", "Readonly": false, "Description": "ServerPort" },
+			"Username": { "Type": "string", "Readonly": false, "Description": "Username" },
+			"Password": { "Type": "string", "Readonly": false, "Description": "Password" },
+			"PathType": { "Type": "enum", "Readonly": false, "Description": "PathType" },
+			"Path": { "Type": "string", "Readonly": false, "Description": "Path" }
+		},
+		"SnapInfo": {
+			"Channel": { "Type": "enum", "Readonly": false, "Description": "SnapInfo" },
+			"Enable": { "Type": "bool", "Readonly": false, "Description": "Snap Enable" },
+			"Level": {
+				"Type": "enum",
+				"Readonly": false,
+				"Description": "Level",
+				"Data": [
+					{ "Value": 0, "Description": "Lower" },
+					{ "Value": 1, "Description": "Medium" },
+					{ "Value": 2, "Description": "High" }
+				]
+			},
+			"Interval": { "Type": "range", "Readonly": false, "Description": "Snapshot Interval" }
+		},
+		"FreeDInfo": {
+			"Enable": { "Type": "bool", "Readonly": false, "Description": "FreeD Enable" },
+			"Address": { "Type": "string", "Readonly": false, "Description": "FreeD Date received IP Address" },
+			"Port": { "Type": "range", "Readonly": false, "Description": "FreeD Port" },
+			"CameraID": { "Type": "range", "Readonly": false, "Description": "Camera ID" },
+			"TransferMode": { "Type": "enum", "Readonly": false, "Description": "TransferMode" }
+		}
+	},
+	"GetPTZFCapabilities": {
+		"PTZFMoveInfo": {
+			"Mode": {
+				"Type": "enum",
+				"Readonly": false,
+				"Description": "Speed mode, Standard mode, StandardSpeed range is 1-24, Superfine mode, SuperfineSpeed range is 1-255",
+				"Data": [
+					{ "Value": 0, "Description": "Standard" },
+					{ "Value": 1, "Description": "Superfine" },
+					{ "Value": 2, "Description": "PanSpeed/TiltSpeed" }
+				]
+			},
+			"StandardSpeed": { "Type": "range", "Readonly": false, "Description": "StandardSpeed Range" },
+			"SuperfineSpeed": { "Type": "range", "Readonly": false, "Description": "SuperfineSpeed Range" },
+			"PanSpeed": { "Type": "range", "Readonly": false, "Description": "PanSpeed Range" },
+			"TiltSpeed": { "Type": "range", "Readonly": false, "Description": "TiltSpeed Range" },
+			"Direction": { "Type": "enum", "Readonly": false, "Description": "PanTiltDirectoin" }
+		},
+		"PTZFFocusInfo": {
+			"Direction": { "Type": "enum", "Readonly": false, "Description": "Focus Action" },
+			"Speed": { "Type": "range", "Readonly": false, "Description": "Focus Speed", "Data": { "Min": 1, "Max": 8 } }
+		},
+		"PTZFZoomInfo": {
+			"Direction": { "Type": "enum", "Readonly": false, "Description": "Zoom Action" },
+			"Speed": { "Type": "range", "Readonly": false, "Description": "Zoom Speed", "Data": { "Min": 1, "Max": 8 } }
+		},
+		"MenuInfo": {
+			"Action": { "Type": "enum", "Readonly": false, "Description": "Menutoggle" }
+		},
+		"GoHomeInfo": {
+			"Action": { "Type": "enum", "Readonly": false, "Description": "GoHome Action" }
+		},
+		"PresetInfo": {
+			"Name": { "Type": "string", "Readonly": false, "Description": "Preset Name" },
+			"Action": { "Type": "enum", "Readonly": false, "Description": "Preset Action" },
+			"Number": { "Type": "range", "Readonly": false, "Description": "PresetNum" }
+		},
+		"PTZFPresetSpeed": {
+			"PresetSpeed": { "Type": "range", "Readonly": false, "Description": "Preset Speed" }
+		},
+		"PTZFPosition": {
+			"PanPosition": { "Type": "range", "Readonly": false, "Description": "PanPosition" },
+			"TiltPosition": { "Type": "range", "Readonly": false, "Description": "TiltPosition" },
+			"PanTiltSpeed": { "Type": "range", "Readonly": false, "Description": "PanTiltSpeed" },
+			"ZoomPosition": { "Type": "range", "Readonly": false, "Description": "ZoomPosition" },
+			"ZoomSpeed": { "Type": "range", "Readonly": false, "Description": "ZoomSpeed" }
+		},
+		"PTZFRelPosition": {
+			"PanPosition": {
+				"Type": "range",
+				"Readonly": false,
+				"Description": "Horizontal relative motion of the head, positive and negative numbers correspond to the corresponding angle of motion"
+			},
+			"TiltPosition": {
+				"Type": "range",
+				"Readonly": false,
+				"Description": "Relative motion of the head in the vertical direction, positive and negative numbers correspond to the corresponding angle of motion"
+			},
+			"PanTiltSpeed": { "Type": "range", "Readonly": false, "Description": "PanTiltSpeed" }
+		},
+		"TraceInfo": {
+			"Name": { "Type": "string", "Readonly": false, "Description": "Trace Name" },
+			"Action": { "Type": "enum", "Readonly": false, "Description": "Trace Action" },
+			"Number": { "Type": "range", "Readonly": false, "Description": "TraceNum" }
+		},
+		"ScanningInfo": {
+			"Name": { "Type": "string", "Readonly": false, "Description": "Scanning Name" },
+			"Action": { "Type": "enum", "Readonly": false, "Description": "Scanning Action" },
+			"Number": { "Type": "range", "Readonly": false, "Description": "ScanningNum" },
+			"Speed": { "Type": "range", "Readonly": false, "Description": "ScanningSpeed", "Data": { "Min": 1, "Max": 255 } }
+		},
+		"CruiseInfo": {
+			"Name": { "Type": "string", "Readonly": false, "Description": "CruiseName" },
+			"Action": { "Type": "enum", "Readonly": false, "Description": "CruiseAction" },
+			"Number": { "Type": "range", "Readonly": false, "Description": "CruiseNum" },
+			"PresetInfo": { "Type": "father-node", "Readonly": false, "Description": "Cruise PersetInfo" }
+		},
+		"PositionLimitations": {
+			"DownLimit": { "Type": "bool", "Readonly": false, "Description": "DownLimit" },
+			"UpLimit": { "Type": "bool", "Readonly": false, "Description": "UpLimit" },
+			"LeftLimit": { "Type": "bool", "Readonly": false, "Description": "LeftLimit" },
+			"RightLimit": { "Type": "bool", "Readonly": false, "Description": "RightLimit" }
+		},
+		"PowerOnActionInfo": {
+			"ActionNumber": { "Type": "range", "Readonly": false, "Description": "PowerOnAction" },
+			"ActionType": { "Type": "enum", "Readonly": false, "Description": "PowerOnActionType" }
+		},
+		"AutoScanningInfo": {
+			"Speed": { "Type": "range", "Readonly": false, "Description": "AutoScanning", "Data": { "Min": 1, "Max": 255 } }
+		}
+	},
+	"GetSystemCapabilities": {
+		"SystemInfo": {
+			"DeviceName": { "Type": "string", "Readonly": false, "Description": "DeviceName" },
+			"ModelName": { "Type": "string", "Readonly": true, "Description": "ModelName" },
+			"FirmwareVersion": { "Type": "string", "Readonly": true, "Description": "FirmwareVersion" },
+			"SerialNumber": { "Type": "string", "Readonly": true, "Description": "SerialNumber" },
+			"IPEncoderVersion": { "Type": "string", "Readonly": true, "Description": "IPEncoderVersion" },
+			"MCUVersion": { "Type": "string", "Readonly": true, "Description": "MCUVersion" },
+			"FPGAVersion": { "Type": "string", "Readonly": true, "Description": "FPGAVersion" }
+		},
+		"SystemTimeInfo": {
+			"TimeSyncMode": { "Type": "enum", "Readonly": false, "Description": "TimeSyncMode" },
+			"DateMode": { "Type": "enum", "Readonly": false, "Description": "DateMode" },
+			"TimeMode ": { "Type": "enum", "Readonly": false, "Description": "TimeMode" },
+			"TimeZone ": { "Type": "enum", "Readonly": false, "Description": "TimeZone" },
+			"NTPInfo": {
+				"Type": "father-node",
+				"Readonly": false,
+				"Description": "NTPType",
+				"ServerAddr": {
+					"Type": "string",
+					"Readonly": false,
+					"Description": "NTPSever Address",
+					"Data": { "MinLen": 1, "MaxLen": 127 }
+				},
+				"Port": {
+					"Type": "range",
+					"Readonly": false,
+					"Description": "NTPSever Port",
+					"Data": { "Min": 1, "Max": 65535 }
+				}
+			},
+			"LocalTime": {
+				"Type": "father-node",
+				"Readonly": false,
+				"Description": "LocalTime",
+				"Year": { "Type": "range", "Readonly": false, "Description": "Year", "Data": { "Min": 1970, "Max": 2037 } },
+				"Month": { "Type": "range", "Readonly": false, "Description": "Month", "Data": { "Min": 1, "Max": 12 } },
+				"Day": { "Type": "range", "Readonly": false, "Description": "Day", "Data": { "Min": 1, "Max": 31 } },
+				"Hour": { "Type": "range", "Readonly": false, "Description": "Hour", "Data": { "Min": 0, "Max": 23 } },
+				"Minute": { "Type": "range", "Readonly": false, "Description": "Minute", "Data": { "Min": 0, "Max": 59 } },
+				"Second": { "Type": "range", "Readonly": false, "Description": "Second", "Data": { "Min": 0, "Max": 59 } }
+			},
+			"UpdateTime": { "Type": "enum", "Readonly": false, "Description": "UpdateTime" }
+		},
+		"AutoRestartInfo": {
+			"Type": { "Type": "enum", "Readonly": false, "Description": "AutoRestart" },
+			"Day": {
+				"Type": "range",
+				"Readonly": false,
+				"Description": "Day,When the restart Type is 2, the range is 0-6, representing Sunday and Monday-Saturday, and when the Type is 3, representing the 1st-31st, respectively"
+			},
+			"Hour": { "Type": "range", "Readonly": false, "Description": "Hour" },
+			"Minute": { "Type": "range", "Readonly": false, "Description": "Minute" }
+		},
+		"ResetInfo": {
+			"Module": { "Type": "string", "Readonly": false, "Description": "ResetInfo" }
+		},
+		"UserInfo": {
+			"Name": { "Type": "string", "Readonly": false, "Description": "Username" },
+			"Role": { "Type": "enum", "Readonly": false, "Description": "Role" },
+			"Permissions": { "Type": "enum", "Readonly": false, "Description": "Permissions" },
+			"Password": { "Type": "string", "Readonly": false, "Description": "Password" }
+		},
+		"ManualRestart": { "Type": "null", "Readonly": false, "Description": " Manual Restart" },
+		"FirmwareUpdate": {
+			"Type": "file",
+			"Readonly": false,
+			"Description": " File Parameters",
+			"Size": "The size of the upgrade package cannot exceed 512MB at most.",
+			"Format": "The file extension of the upgrade package is dat format."
+		},
+		"FirmwareUpdateStatus": {
+			"Step": { "Type": "range", "Readonly": false, "Description": "Step" },
+			"StepName": { "Type": "enum", "Readonly": false, "Description": "StepName" },
+			"StepSum": { "Type": "range", "Readonly": false, "Description": "StepSum" },
+			"WaitFlag": { "Type": "bool", "Readonly": false, "Description": "WaitFlag" }
+		}
+	},
+	"GetSystemInfo": {
+		"SystemInfo": {
+			"FPGAVersion": "P1E0900030F100084",
+			"DeviceName": "Bolin-EXU230NX-06303",
+			"ModelName": "EXU230NX",
+			"SerialNumber": "E109E002FB0211000153",
+			"FirmwareVersion": "C1P37570D0A101002",
+			"IPVersion": "P0V1G58070F104021",
+			"MCUVersion": "S1P0957020A200006"
+		}
+	}
+}
