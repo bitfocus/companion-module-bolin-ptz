@@ -105,30 +105,30 @@ export function UpdateFeedbacks(self: BolinModuleInstance): void {
 					return self.camera?.getState().exposureInfo?.SmartExposure ?? false
 				})
 
-				feedbacks['exposureMode'] = {
-					name: 'Exposure - Mode',
-					description: 'Exposure mode matches selected mode',
-					type: 'boolean',
-					defaultStyle: {
-						bgcolor: 0x009900,
-					},
-					options: [
-						{
-							type: 'dropdown',
-							label: 'Mode',
-							id: 'mode',
-							choices: (self.camera?.getExposureModeChoices() ?? getExposureModeChoices(null)).map((mode) => ({
-								label: mode.label,
-								id: mode.label,
-							})),
-							default: 'Auto',
+				const exposureModeChoices = self.camera?.getExposureModeChoices() ?? getExposureModeChoices(null)
+				if (exposureModeChoices.length > 0) {
+					feedbacks['exposureMode'] = {
+						name: 'Exposure - Mode',
+						description: 'Exposure mode matches selected mode',
+						type: 'boolean',
+						defaultStyle: {
+							bgcolor: 0x009900,
 						},
-					],
-					callback: (event) => {
-						const currentMode = self.camera?.getState().exposureInfo?.Mode ?? 'Auto'
-						const selectedMode = event.options.mode as string
-						return currentMode === selectedMode
-					},
+						options: [
+							{
+								type: 'dropdown',
+								label: 'Mode',
+								id: 'mode',
+								choices: exposureModeChoices.map((mode) => ({ label: mode.label, id: mode.label })),
+								default: exposureModeChoices[0].label,
+							},
+						],
+						callback: (event) => {
+							const currentMode = self.camera?.getState().exposureInfo?.Mode ?? 'Auto'
+							const selectedMode = event.options.mode as string
+							return currentMode === selectedMode
+						},
+					}
 				}
 
 				// Shutter Speed feedback - uses dynamic map from capabilities

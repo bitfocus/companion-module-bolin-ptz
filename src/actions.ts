@@ -11,7 +11,6 @@ import type {
 	MenuAction,
 	WhiteBalanceInfo,
 	PictureInfo,
-	GammaInfo,
 	ExposureInfo,
 	OverlayInfo,
 	RTSPInfo,
@@ -1709,7 +1708,7 @@ export function UpdateActions(self: BolinModuleInstance): void {
 						callback: async (action) => {
 							if (!self.camera) return
 							const levelNumber = action.options.level as number
-							await self.camera.setGammaInfo({ Level: levelNumber } as unknown as Partial<GammaInfo>)
+							await self.camera.setGammaInfo({ Level: levelNumber })
 						},
 					}
 				}
@@ -1808,22 +1807,24 @@ export function UpdateActions(self: BolinModuleInstance): void {
 				)
 
 				const exposureModeChoices = self.camera?.getExposureModeChoices() ?? getExposureModeChoices(null)
-				actions['exposureMode'] = {
-					name: 'Exposure - Mode',
-					options: [
-						{
-							type: 'dropdown',
-							label: 'Mode',
-							choices: exposureModeChoices,
-							default: 0,
-							id: 'mode',
+				if (exposureModeChoices.length > 0) {
+					actions['exposureMode'] = {
+						name: 'Exposure - Mode',
+						options: [
+							{
+								type: 'dropdown',
+								label: 'Mode',
+								choices: exposureModeChoices,
+								default: exposureModeChoices[0].id,
+								id: 'mode',
+							},
+						],
+						description: 'Set the exposure mode',
+						callback: async (action) => {
+							if (!self.camera) return
+							await self.camera.setExposureInfo({ Mode: action.options.mode } as Partial<ExposureInfo>)
 						},
-					],
-					description: 'Set the exposure mode',
-					callback: async (action) => {
-						if (!self.camera) return
-						await self.camera.setExposureInfo({ Mode: action.options.mode } as Partial<ExposureInfo>)
-					},
+					}
 				}
 				// Shutter Speed action - uses dynamic map from capabilities
 

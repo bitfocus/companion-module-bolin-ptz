@@ -127,16 +127,16 @@ export function UpdateVariableDefinitions(self: BolinModuleInstance): void {
 					{ name: 'Picture - HLC Mode', variableId: 'hlc_mode' },
 					{ name: 'Picture - BLC', variableId: 'blc' },
 				]
-				if (self.camera?.hasCapability('PictureInfo.WDR')) {
+				if (!capabilitiesLoaded || self.camera?.hasCapability('PictureInfo.WDR')) {
 					baseVariables.push({ name: 'Picture - WDR', variableId: 'picture_wdr' })
 				}
-				if (self.camera?.hasCapability('PictureInfo.WDRLevel')) {
+				if (!capabilitiesLoaded || self.camera?.hasCapability('PictureInfo.WDRLevel')) {
 					baseVariables.push({ name: 'Picture - WDR Level', variableId: 'picture_wdr_level' })
 				}
-				if (self.camera?.hasCapability('PictureInfo.Bright')) {
+				if (!capabilitiesLoaded || self.camera?.hasCapability('PictureInfo.Bright')) {
 					baseVariables.push({ name: 'Picture - Bright', variableId: 'picture_bright' })
 				}
-				if (self.camera?.getPictureNDFilterChoices()) {
+				if (!capabilitiesLoaded || self.camera?.getPictureNDFilterChoices()) {
 					baseVariables.push({ name: 'Picture - ND Filter', variableId: 'picture_nd_filter' })
 				}
 

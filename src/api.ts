@@ -618,28 +618,36 @@ export class BolinCamera {
 		})
 	}
 	/**
-	 * Sets EXU Teleconverter mode using the /api endpoint.
+	 * Sends a request on the /api session, logging in first if needed. The session cookie can expire
+	 * mid-session, so re-login once and retry on an auth failure.
 	 */
-	async setTeleconverter(enable: boolean): Promise<void> {
+	private async sendApiRequest(path: string, body: unknown): Promise<Response> {
+		const send = async (): Promise<Response> => {
+			if (!this.apiSessionCookie) {
+				throw new Error(`No API session cookie for ${path}`)
+			}
+			return fetch(`http://${this.config.host}:${this.config.port}${path}`, {
+				method: body === null ? 'GET' : 'POST',
+				headers: { 'Content-Type': 'application/json', Cookie: this.apiSessionCookie },
+				body: body === null ? undefined : JSON.stringify(body),
+			})
+		}
 		if (!this.apiSessionCookie) {
 			await this.loginApiSession()
 		}
+		let response = await send()
+		if (response.status === 401 || response.status === 403) {
+			await this.loginApiSession()
+			response = await send()
+		}
+		return response
+	}
 
-		const url = `http://${this.config.host}:${this.config.port}/api/ptz/osd-apply`
-
-		const response = await fetch(url, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				Cookie: this.apiSessionCookie!,
-			},
-			body: JSON.stringify({
-				lens: {
-					'tele-convert-mode': enable,
-				},
-			}),
-		})
-
+	/**
+	 * Sets EXU Teleconverter mode using the /api endpoint.
+	 */
+	async setTeleconverter(enable: boolean): Promise<void> {
+		const response = await this.sendApiRequest('/api/ptz/osd-apply', { lens: { 'tele-convert-mode': enable } })
 		if (!response.ok) {
 			throw new Error(`Teleconverter request failed: ${response.status}`)
 		}
@@ -649,29 +657,10 @@ export class BolinCamera {
 	 * Sets EXU DC 12V out mode using the /api endpoint.
 	 */
 	async setDC12VOutput(enable: boolean): Promise<void> {
-		if (!this.apiSessionCookie) {
-			await this.loginApiSession()
-		}
-
-		const url = `http://${this.config.host}:${this.config.port}/api/ptz/osd-apply`
-
-		const response = await fetch(url, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				Cookie: this.apiSessionCookie!,
-			},
-			body: JSON.stringify({
-				system: {
-					'dc-12v-out': enable,
-				},
-			}),
-		})
-
+		const response = await this.sendApiRequest('/api/ptz/osd-apply', { system: { 'dc-12v-out': enable } })
 		if (!response.ok) {
 			throw new Error(`DC12V request failed: ${response.status}`)
 		}
-
 		await this.getEXUOSDInfo()
 	}
 
@@ -679,25 +668,7 @@ export class BolinCamera {
 	 * Sets EXU ND filter using the /api endpoint.
 	 */
 	async setNDFilter(mode: ExuNDFilter): Promise<void> {
-		if (!this.apiSessionCookie) {
-			await this.loginApiSession()
-		}
-
-		const url = `http://${this.config.host}:${this.config.port}/api/ptz/osd-apply`
-
-		const response = await fetch(url, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				Cookie: this.apiSessionCookie!,
-			},
-			body: JSON.stringify({
-				picture: {
-					'nd-filter': mode,
-				},
-			}),
-		})
-
+		const response = await this.sendApiRequest('/api/ptz/osd-apply', { picture: { 'nd-filter': mode } })
 		if (!response.ok) {
 			throw new Error(`ND filter request failed: ${response.status}`)
 		}
@@ -708,19 +679,7 @@ export class BolinCamera {
 	 * Gets EXU OSD information from /api/ptz/osd-info
 	 */
 	async getEXUOSDInfo(): Promise<ExuOSDInfo> {
-		if (!this.apiSessionCookie) {
-			await this.loginApiSession()
-		}
-
-		const url = `http://${this.config.host}:${this.config.port}/api/ptz/osd-info`
-
-		const response = await fetch(url, {
-			method: 'GET',
-			headers: {
-				Cookie: this.apiSessionCookie!,
-			},
-		})
-
+		const response = await this.sendApiRequest('/api/ptz/osd-info', null)
 		if (!response.ok) {
 			throw new Error(`EXU OSD request failed: ${response.status}`)
 		}
@@ -804,7 +763,10 @@ export class BolinCamera {
 
 			return {
 				...rawGammaInfo,
-				Level: safeEnumLookup(GAMMA_LEVEL_MAP, rawGammaInfo?.Level ?? 0, 'Default'),
+				Level:
+					this.capabilitySet && !this.gammaLevelIsEnum
+						? rawGammaInfo?.Level
+						: safeEnumLookup(GAMMA_LEVEL_MAP, rawGammaInfo?.Level ?? 0, 'Default'),
 			}
 		})
 	}
@@ -1616,9 +1578,19 @@ export class BolinCamera {
 		capabilityName: string,
 		version?: string,
 	): Promise<string[] | null> {
+		const content = await this.fetchCapabilitiesContent(endpoint, cmd, capabilityName, version)
+		return content ? this.extractObjectNames(content) : null
+	}
+
+	private async fetchCapabilitiesContent(
+		endpoint: string,
+		cmd: string,
+		capabilityName: string,
+		version?: string,
+	): Promise<Record<string, unknown> | null> {
 		try {
 			const response = await this.sendRequest(endpoint, cmd, undefined, version)
-			return this.extractObjectNames(response.Content)
+			return response.Content
 		} catch (error) {
 			this.self.log('debug', `Failed to get ${capabilityName}: ${this.getErrorMessage(error)}`)
 			return null
@@ -1676,33 +1648,10 @@ export class BolinCamera {
 	}
 
 	/**
-	 * Sends the /api/ptz/exu-info request using the current session cookie.
-	 */
-	private async fetchEXUInfo(): Promise<Response> {
-		if (!this.apiSessionCookie) {
-			throw new Error('No API session cookie for EXU info request')
-		}
-		const url = `http://${this.config.host}:${this.config.port}/api/ptz/exu-info`
-		return fetch(url, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json', Cookie: this.apiSessionCookie },
-			body: '{}',
-		})
-	}
-
-	/**
 	 * Fetches EXU outdoor unit status from /api/ptz/exu-info and stores in state.
-	 * The /api session cookie can expire mid-session, so re-login once and retry on auth failure.
 	 */
 	async getEXUInfo(): Promise<ExuInfo> {
-		if (!this.apiSessionCookie) {
-			await this.loginApiSession()
-		}
-		let response = await this.fetchEXUInfo()
-		if (response.status === 401 || response.status === 403) {
-			await this.loginApiSession()
-			response = await this.fetchEXUInfo()
-		}
+		const response = await this.sendApiRequest('/api/ptz/exu-info', {})
 		if (!response.ok) {
 			throw new Error(`EXU info request failed with status: ${response.status}`)
 		}
@@ -1729,7 +1678,7 @@ export class BolinCamera {
 			encodeCapabilities,
 		] = await Promise.allSettled([
 			this.fetchCapabilities('/apiv2/system', 'ReqGetSystemCapabilities', 'system capabilities'),
-			this.fetchCapabilities('/apiv2/ptzctrl', 'ReqGetPTZFCapabilities', 'PTZF capabilities'),
+			this.fetchCapabilitiesContent('/apiv2/ptzctrl', 'ReqGetPTZFCapabilities', 'PTZF capabilities'),
 			this.fetchCapabilities('/apiv2/image', 'ReqGetImageCapabilities', 'image capabilities'),
 			this.fetchCapabilities('/apiv2/av', 'ReqGetAVStreamCapabilities', 'AV stream capabilities'),
 			this.fetchCapabilities('/apiv2/network', 'ReqGetNetworkCapabilities', 'network capabilities'),
@@ -1742,13 +1691,8 @@ export class BolinCamera {
 		}
 		this.rollRange = null
 		if (ptzfCapabilities.status === 'fulfilled' && ptzfCapabilities.value) {
-			capabilities.ptzfCapabilities = ptzfCapabilities.value
-			try {
-				const fullPtzfResp = await this.sendRequest('/apiv2/ptzctrl', 'ReqGetPTZFCapabilities')
-				this.rollRange = parseRangeCapability(findCapability(fullPtzfResp.Content, 'RollPosition'))
-			} catch (error) {
-				this.self.log('debug', `Failed to get PTZF capabilities content: ${this.getErrorMessage(error)}`)
-			}
+			capabilities.ptzfCapabilities = this.extractObjectNames(ptzfCapabilities.value)
+			this.rollRange = parseRangeCapability(findCapability(ptzfCapabilities.value, 'RollPosition'))
 		}
 		if (imageResponse.status === 'fulfilled' && imageResponse.value) {
 			capabilities.imageCapabilities = imageResponse.value

@@ -5,6 +5,7 @@
 // Run by hand: yarn scrape:api [model-slug ...] | yarn scrape:api --offline
 
 import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -114,6 +115,11 @@ async function main() {
 	const args = process.argv.slice(2)
 	// --offline rebuilds the summary and test fixtures from the existing scrape without fetching
 	if (args.includes('--offline')) {
+		if (!existsSync(OUT_DIR)) {
+			console.error(`✗ nothing scraped in ${OUT_DIR}: run yarn scrape:api first`)
+			process.exitCode = 1
+			return
+		}
 		await writeSurface()
 		await writeTestModels()
 		return

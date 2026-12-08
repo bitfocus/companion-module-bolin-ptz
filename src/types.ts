@@ -261,7 +261,8 @@ export type GammaLevel = 'Default' | '0.45' | '0.50' | '0.55' | '0.63'
  * Gamma information
  */
 export interface GammaInfo {
-	Level: GammaLevel
+	/** A numeric adjustment rather than a curve on models whose Level is a range (e.g. RANGE) */
+	Level: GammaLevel | number
 	Bright: number
 	WDR: boolean
 	WDRLevel: number
