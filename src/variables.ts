@@ -127,6 +127,18 @@ export function UpdateVariableDefinitions(self: BolinModuleInstance): void {
 					{ name: 'Picture - HLC Mode', variableId: 'hlc_mode' },
 					{ name: 'Picture - BLC', variableId: 'blc' },
 				]
+				if (self.camera?.hasCapability('PictureInfo.WDR')) {
+					baseVariables.push({ name: 'Picture - WDR', variableId: 'picture_wdr' })
+				}
+				if (self.camera?.hasCapability('PictureInfo.WDRLevel')) {
+					baseVariables.push({ name: 'Picture - WDR Level', variableId: 'picture_wdr_level' })
+				}
+				if (self.camera?.hasCapability('PictureInfo.Bright')) {
+					baseVariables.push({ name: 'Picture - Bright', variableId: 'picture_bright' })
+				}
+				if (self.camera?.getPictureNDFilterChoices()) {
+					baseVariables.push({ name: 'Picture - ND Filter', variableId: 'picture_nd_filter' })
+				}
 
 				// Check if camera has color matrix capabilities
 				const hasColorMatrixCapability =
@@ -570,6 +582,17 @@ export function UpdateVariablesOnStateChange(
 		{ getValue: (p: PictureInfo) => (p.Mirror ? 'On' : 'Off'), variableId: 'mirror' },
 		{ getValue: (p: PictureInfo) => (p.HLCMode ? 'On' : 'Off'), variableId: 'hlc_mode' },
 		{ getValue: (p: PictureInfo) => (p.BLC || p.BacklightCom ? 'On' : 'Off'), variableId: 'blc' },
+		{
+			getValue: (p: PictureInfo) => (p.WDR === undefined ? undefined : p.WDR ? 'On' : 'Off'),
+			variableId: 'picture_wdr',
+		},
+		{ getValue: (p: PictureInfo) => p.WDRLevel, variableId: 'picture_wdr_level' },
+		{ getValue: (p: PictureInfo) => p.Bright, variableId: 'picture_bright' },
+		{
+			getValue: (p: PictureInfo) =>
+				self.camera?.getPictureNDFilterChoices()?.find((choice) => choice.id === p.NDFilter)?.label ?? p.NDFilter,
+			variableId: 'picture_nd_filter',
+		},
 	]
 
 	// Check if camera has color matrix capabilities

@@ -147,7 +147,8 @@ export class BolinCamera {
 		gammaMode: Array<{ id: number; label: string }> | null
 		exposureMode: Array<{ id: number; label: string }> | null
 		nearLimit: Array<{ id: number; label: string }> | null
-	} = { gammaMode: null, exposureMode: null, nearLimit: null }
+		pictureNDFilter: Array<{ id: number; label: string }> | null
+	} = { gammaMode: null, exposureMode: null, nearLimit: null, pictureNDFilter: null }
 	private gammaLevelIsEnum = false
 	/** TallyMode enum labels from ReqGetImageCapabilities content (fallback: generalCapabilities in state). */
 	private tallyModeChoicesFromImageCaps: Array<{ id: number; label: string }> | null = null
@@ -269,7 +270,7 @@ export class BolinCamera {
 		this.previousState = null
 		this.audioVolumeControl = null
 		this.rollRange = null
-		this.imageEnumChoices = { gammaMode: null, exposureMode: null, nearLimit: null }
+		this.imageEnumChoices = { gammaMode: null, exposureMode: null, nearLimit: null, pictureNDFilter: null }
 		this.gammaLevelIsEnum = false
 		this.tallyModeChoicesFromImageCaps = null
 		this.isEXUModel = false
@@ -772,6 +773,10 @@ export class BolinCamera {
 				GreenValue: number
 				CyanValue: number
 				BlueValue: number
+				WDR?: boolean
+				WDRLevel?: number
+				Bright?: number
+				NDFilter?: number
 			}
 
 			return {
@@ -1228,6 +1233,10 @@ export class BolinCamera {
 
 	getRollRange(): { min: number; max: number } | null {
 		return this.rollRange
+	}
+
+	getPictureNDFilterChoices(): Array<{ id: number; label: string }> | null {
+		return this.imageEnumChoices.pictureNDFilter
 	}
 
 	getGammaModeChoices(): Array<{ id: number; label: string }> | null {
@@ -1754,17 +1763,18 @@ export class BolinCamera {
 					gammaMode: parseEnumCapabilityChoices(getNestedCapability(imageContent, 'GammaInfo', 'Mode')),
 					exposureMode: parseEnumCapabilityChoices(getNestedCapability(imageContent, 'ExposureInfo', 'Mode')),
 					nearLimit: parseEnumCapabilityChoices(getNestedCapability(imageContent, 'LensInfo', 'NearLimit')),
+					pictureNDFilter: parseEnumCapabilityChoices(getNestedCapability(imageContent, 'PictureInfo', 'NDFilter')),
 				}
 				this.gammaLevelIsEnum = getNestedCapability(imageContent, 'GammaInfo', 'Level')?.Type === 'enum'
 			} catch (error) {
 				this.self.log('debug', `Failed to get image capabilities content: ${this.getErrorMessage(error)}`)
 				this.tallyModeChoicesFromImageCaps = null
-				this.imageEnumChoices = { gammaMode: null, exposureMode: null, nearLimit: null }
+				this.imageEnumChoices = { gammaMode: null, exposureMode: null, nearLimit: null, pictureNDFilter: null }
 				this.gammaLevelIsEnum = false
 			}
 		} else {
 			this.tallyModeChoicesFromImageCaps = null
-			this.imageEnumChoices = { gammaMode: null, exposureMode: null, nearLimit: null }
+			this.imageEnumChoices = { gammaMode: null, exposureMode: null, nearLimit: null, pictureNDFilter: null }
 			this.gammaLevelIsEnum = false
 		}
 		if (avStreamCapabilities.status === 'fulfilled' && avStreamCapabilities.value) {

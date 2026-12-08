@@ -1366,6 +1366,84 @@ export function UpdatePresets(self: BolinModuleInstance): void {
 		)
 	}
 
+	if (capabilitiesLoaded && self.camera?.hasCapability('PictureInfo.WDR')) {
+		presets['presetPictureWDRHeader'] = {
+			category: 'Picture',
+			name: 'WDR',
+			type: 'text',
+			text: '',
+		}
+		for (const mode of [
+			{ id: 'toggle', label: 'Toggle', text: 'WDR' },
+			{ id: 'false', label: 'Off', text: 'WDR\\nOFF' },
+			{ id: 'true', label: 'On', text: 'WDR\\nON' },
+		]) {
+			createTogglePreset(
+				presets,
+				`presetPictureWDR${mode.label}`,
+				`Picture WDR ${mode.label}`,
+				'Picture',
+				mode.text,
+				'pictureWdr',
+				mode.id,
+				'pictureWdr',
+				mode.id === 'toggle',
+			)
+		}
+	}
+
+	if (capabilitiesLoaded && self.camera?.hasCapability('PictureInfo.Bright')) {
+		createAdjustmentPresets(
+			'presetPictureBright',
+			'Picture',
+			'Picture Bright',
+			'pictureBright',
+			'picture_bright',
+			'BRIGHT',
+			{
+				valueSize: 12,
+			},
+		)
+	}
+
+	const pictureNdFilterChoices = self.camera?.getPictureNDFilterChoices()
+	if (pictureNdFilterChoices) {
+		presets['presetPictureNDFilterHeader'] = {
+			category: 'Picture',
+			name: 'ND Filter',
+			type: 'text',
+			text: '',
+		}
+		for (const mode of pictureNdFilterChoices) {
+			presets[`presetPictureNDFilter${mode.id}`] = {
+				type: 'button',
+				category: 'Picture',
+				name: `ND Filter ${mode.label}`,
+				style: {
+					bgcolor: Color.darkGray,
+					color: Color.white,
+					text: `ND\\n${mode.label}`,
+					size: 14,
+					alignment: 'center:center',
+					show_topbar: false,
+				},
+				steps: [
+					{
+						down: [{ actionId: 'pictureNdFilter', options: { mode: mode.id } }],
+						up: [],
+					},
+				],
+				feedbacks: [
+					{
+						feedbackId: 'pictureNdFilter',
+						options: { mode: mode.id },
+						style: { bgcolor: Color.green },
+					},
+				],
+			}
+		}
+	}
+
 	// Picture HLC Mode presets
 	presets['presetPictureHLCModeHeader'] = {
 		category: 'Picture',

@@ -331,6 +331,46 @@ export function UpdateFeedbacks(self: BolinModuleInstance): void {
 					return self.camera?.getState().pictureInfo?.Mirror ?? false
 				})
 
+				if (hasCapability('PictureInfo.WDR')) {
+					createToggleFeedback('pictureWdr', 'Picture - WDR', 'WDR is enabled', () => {
+						return self.camera?.getState().pictureInfo?.WDR ?? false
+					})
+				}
+
+				if (hasCapability('PictureInfo.Bright')) {
+					createValueFeedback(
+						'pictureBright',
+						'Picture - Bright',
+						'Picture brightness matches selected value',
+						50,
+						() => self.camera?.getState().pictureInfo?.Bright ?? 0,
+					)
+				}
+
+				const pictureNdFilterChoices = self.camera?.getPictureNDFilterChoices()
+				if (pictureNdFilterChoices) {
+					feedbacks['pictureNdFilter'] = {
+						name: 'Picture - ND Filter',
+						description: 'ND filter matches selected value',
+						type: 'boolean',
+						defaultStyle: {
+							bgcolor: 0x009900,
+						},
+						options: [
+							{
+								type: 'dropdown',
+								label: 'ND Filter',
+								id: 'mode',
+								choices: pictureNdFilterChoices,
+								default: pictureNdFilterChoices[0].id,
+							},
+						],
+						callback: (feedback: CompanionFeedbackBooleanEvent) => {
+							return self.camera?.getState().pictureInfo?.NDFilter === feedback.options.mode
+						},
+					}
+				}
+
 				createToggleFeedback('hlcMode', 'Picture - HLC Mode', 'HLC mode is enabled', () => {
 					return self.camera?.getState().pictureInfo?.HLCMode ?? false
 				})

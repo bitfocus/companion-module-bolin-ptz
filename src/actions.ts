@@ -1358,6 +1358,53 @@ export function UpdateActions(self: BolinModuleInstance): void {
 					'Mirror the image horizontally',
 				)
 
+				if (hasCapability('PictureInfo.WDR')) {
+					createToggleAction(
+						'pictureWdr',
+						'Picture - WDR',
+						() => self.camera?.getState().pictureInfo?.WDR,
+						async (value) => {
+							await self.camera!.setPictureInfo({ WDR: value })
+						},
+						'Enable or disable wide dynamic range',
+					)
+				}
+
+				if (hasCapability('PictureInfo.Bright')) {
+					createValueAction(
+						'pictureBright',
+						'Picture - Bright',
+						() => self.camera?.getState().pictureInfo?.Bright,
+						async (value) => {
+							await self.camera!.setPictureInfo({ Bright: value })
+						},
+						50,
+						1,
+						'Set the picture brightness level',
+					)
+				}
+
+				const pictureNdFilterChoices = self.camera?.getPictureNDFilterChoices()
+				if (pictureNdFilterChoices) {
+					actions['pictureNdFilter'] = {
+						name: 'Picture - ND Filter',
+						options: [
+							{
+								type: 'dropdown',
+								label: 'ND Filter',
+								choices: pictureNdFilterChoices,
+								default: pictureNdFilterChoices[0].id,
+								id: 'mode',
+							},
+						],
+						description: 'Set the ND filter',
+						callback: async (action) => {
+							if (!self.camera) return
+							await self.camera.setPictureInfo({ NDFilter: action.options.mode as number })
+						},
+					}
+				}
+
 				createToggleAction(
 					'hlcMode',
 					'Picture - HLC Mode',

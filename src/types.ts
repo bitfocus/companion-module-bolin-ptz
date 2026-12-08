@@ -245,6 +245,11 @@ export interface PictureInfo {
 	GreenValue: number
 	CyanValue: number
 	BlueValue: number
+	/** Models such as RANGE and R9-L420N have these in PictureInfo rather than GammaInfo */
+	WDR?: boolean
+	WDRLevel?: number
+	Bright?: number
+	NDFilter?: number
 }
 
 /**
